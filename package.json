@@ -32,7 +32,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "typecheck": "tsc -b --noEmit",
-    "analyze": "vite build && open dist/stats.html",
+    "analyze": "vite build && open bundle-stats/stats.html",
     "worker:dev": "wrangler dev",
     "worker:deploy": "wrangler deploy",
     "prepare": "simple-git-hooks || true",

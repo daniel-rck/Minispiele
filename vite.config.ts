@@ -51,8 +51,11 @@ export default defineConfig({
         ],
       },
     }),
+    // Written outside dist: wrangler deploys ./dist verbatim and the service
+    // worker precaches every *.html in it, so a report in there would ship to
+    // every client.
     visualizer({
-      filename: "dist/stats.html",
+      filename: "bundle-stats/stats.html",
       gzipSize: true,
       brotliSize: true,
       template: "treemap",
