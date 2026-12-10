@@ -18,6 +18,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
+      - name: Cache Bun packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
       - run: bun run lint
       - run: bun run typecheck
@@ -42,8 +48,16 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: bundle-stats
-          path: dist/stats.html
+          path: bundle-stats/stats.html
           if-no-files-found: ignore
+      # The e2e job serves this build with `vite preview` instead of rebuilding.
+      - name: Upload build
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 1
 
   # Bricht den Build, wenn ein *owned* web-base-Baustein von der Basis
   # abgewichen ist. Scaffold-Nähte (theme.css-Akzent, Routen, Worker) bleiben
@@ -60,6 +74,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
+      - name: Cache Bun packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
       - name: Cache Playwright browsers
         uses: actions/cache@v6
@@ -67,7 +87,11 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
       - run: bunx playwright install --with-deps chromium
-      - run: bun run build
+      - name: Download build
+        uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
       - run: bun run test:e2e
       - name: Upload Playwright report
         if: always()

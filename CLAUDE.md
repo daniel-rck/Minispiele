@@ -97,21 +97,31 @@ bun run test:e2e    # Playwright (Smoke pro Spiel)
   Updates prüfen" im Einstellungs-Sheet über `src/lib/usePwaUpdate.tsx`, das auf
   web-bases `useAppUpdate()` aufsetzt und zusätzlich bei Fokus und auf Knopfdruck
   `registration.update()` ruft. Kein zweites `registerSW`/`useRegisterSW`.
-- **Test-Setup**: `src/test/setup.ts` ist owned (fake-indexeddb, jest-dom,
-  Cleanup, `matchMedia`); das app-eigene Canvas-2D-Stub steht in
-  `src/test/canvas.ts`, beide in `setupFiles` von `vitest.config.ts`.
-  `virtual:pwa-register/react` ist dort auf `src/test/pwaRegisterStub.ts`
-  gemappt.
+- **Test-Setup**: `vitest.config.ts` hat zwei Projekte. `logic` fährt jede
+  `*.test.ts` in `node` ohne Setup-Dateien, `dom` jede `*.test.tsx` in `jsdom`
+  — der jsdom-Aufbau pro Datei ist der teure Teil eines Laufs. Eine `.test.ts`,
+  die `document`/`window`/`localStorage`/IndexedDB/Canvas braucht, scheitert in
+  `logic` laut mit „… is not defined"; sie kommt in `DOM_TS_TESTS` (derzeit
+  `src/hooks/**` und `src/lib/themeInit.test.ts`) oder heißt `.test.tsx`.
+  `src/test/setup.ts` ist owned (fake-indexeddb, jest-dom, Cleanup,
+  `matchMedia`); das app-eigene Canvas-2D-Stub steht in `src/test/canvas.ts`,
+  beide in den `setupFiles` des `dom`-Projekts. `virtual:pwa-register/react`
+  ist auf `src/test/pwaRegisterStub.ts` gemappt. Ein Projekt einzeln:
+  `bunx vitest run --project logic`.
 - **IndexedDB** (`src/lib/db/db.ts`, `createDBOpener`) ist vorbereitet, aber
   ungenutzt — der State liegt in Zod-validiertem `localStorage`. Name `"app"`,
   Version 1 bleiben, bis der erste Store kommt.
 - **Bundle-Budget**: die CI warnt ab 270 KB Main-Chunk. Neue Spiele lazy laden.
+  Der Visualizer-Report landet in `bundle-stats/stats.html` (gitignored),
+  **nicht** in `dist/` — `dist/` wird komplett deployt und jede `*.html` darin
+  vom Service Worker vorgecacht.
 
 ## Bewusste Abweichungen
 
 - **Eigene CI statt des reusable `web-app-ci.yml`.** Der Job hier macht
   dieselben vier Gates plus Bundle-Budget und Playwright-E2E; der geteilte
-  Workflow kann das nicht. `web-base-check` läuft daneben, gepinnt auf
+  Workflow kann das nicht. `check` lädt `dist` als Artefakt hoch, `e2e` lädt es
+  herunter statt neu zu bauen (Playwright startet `vite preview`). `web-base-check` läuft daneben, gepinnt auf
   `@v0.6.0` (Dependabot hebt den Tag).
 - **Kein `AppShell`/`AppNav`/`PageHeader`.** Die App komponiert ihre Shell in
   `src/components/AppShellRoute.tsx` (statt `src/App.tsx`); die drei Dateien

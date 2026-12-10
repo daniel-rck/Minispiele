@@ -68,7 +68,7 @@ Dann [http://localhost:5173](http://localhost:5173) öffnen.
 | `bun run typecheck`     | TypeScript `--noEmit`                          |
 | `bun run build`         | Production-Build nach `dist/`                  |
 | `bun run preview`       | Lokale Vorschau des Builds                     |
-| `bun run analyze`       | Build + öffnet `dist/stats.html` (Bundle-View) |
+| `bun run analyze`       | Build + öffnet `bundle-stats/stats.html` (Bundle-View) |
 | `bun run worker:dev`    | Wrangler-Dev für den Cloudflare Worker         |
 | `bun run worker:deploy` | Cloudflare-Worker-Deploy (manuell)             |
 
