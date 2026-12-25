@@ -12,6 +12,9 @@ wählen. Scaffolding & Updates über die CLI (`bunx github:daniel-rck/web-base �
 nicht von Hand kopieren. `.github/workflows/ci.yml` fährt den Drift-Guard
 `web-base-check` — wer eine *owned* Datei anfasst, bricht die CI.
 
+Die Spieleliste steht in `src/lib/gamesCatalog.ts`, `GAMES.md` ist nur die
+Übersicht dazu. `status.md` ist die Roadmap, `PLAN.md` ein abgeschlossener Plan.
+
 ## Quality Gates
 
 Vor jedem Commit grün halten:
