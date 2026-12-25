@@ -1,4 +1,12 @@
-import { forwardRef, useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useVibration } from "../hooks/useVibration";
 import { STORAGE_KEYS } from "../lib/constants";
 import {
@@ -109,20 +117,22 @@ export default function HyperfokusGame() {
   const [offlineGain, setOfflineGain] = useState(0);
 
   const saveRef = useRef(save);
-  saveRef.current = save;
   const comboRef = useRef(0);
-  comboRef.current = combo;
   const lastTapMsRef = useRef(0);
   const critsInRowRef = useRef(0);
   const eventRef = useRef<ActiveEvent | null>(null);
-  eventRef.current = activeEvent;
+  // The timers and loops below read the latest values without restarting.
+  useLayoutEffect(() => {
+    saveRef.current = save;
+    comboRef.current = combo;
+    eventRef.current = activeEvent;
+  }, [save, combo, activeEvent]);
   const audioRef = useRef<ToneAudio | null>(null);
-  if (audioRef.current === null && typeof window !== "undefined") {
+  if (audioRef.current === null) {
     audioRef.current = new ToneAudio();
   }
   const floaterIdRef = useRef(0);
   const toastIdRef = useRef(0);
-  const lastSavedAtRef = useRef(Date.now());
   const mountedRef = useRef(true);
   const nextEventTimerRef = useRef<number | null>(null);
   const tapsRemainderRef = useRef(0);
@@ -130,10 +140,43 @@ export default function HyperfokusGame() {
   const floaterLayerRef = useRef<HTMLDivElement | null>(null);
 
   const { vibrate } = useVibration();
-  const [, forceTick] = useReducer((n: number) => n + 1, 0);
+  // Clock of the event timer bar; runs only while an event is active.
+  const [clock, setClock] = useState(0);
 
   const theme = save.currentTheme;
   const themeDef = THEMES[theme];
+
+  const pushToast = useCallback((text: string, sub: string) => {
+    const id = toastIdRef.current++;
+    setToasts((prev) => [...prev, { id, text, sub }]);
+    window.setTimeout(() => {
+      if (!mountedRef.current) return;
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 2600);
+  }, []);
+
+  const scheduleNextEvent = useCallback(() => {
+    if (nextEventTimerRef.current !== null) {
+      window.clearTimeout(nextEventTimerRef.current);
+    }
+    const delay = nextEventDelayMs(saveRef.current.upgrades.eventRate);
+    nextEventTimerRef.current = window.setTimeout(() => {
+      nextEventTimerRef.current = null;
+      if (!mountedRef.current || eventRef.current) return;
+      const kind = pickRandomEvent();
+      const def = EVENTS[kind];
+      const ev: ActiveEvent = {
+        kind,
+        startedAt: Date.now(),
+        endsAt: Date.now() + def.durationMs,
+        bossHp: def.bossTaps ?? 0,
+      };
+      setClock(ev.startedAt);
+      setActiveEvent(ev);
+      pushToast(def.name, eventBlurb(kind));
+      audioRef.current?.playTone(660, 220, { type: "triangle" });
+    }, delay);
+  }, [pushToast]);
 
   // Offline income on mount.
   useEffect(() => {
@@ -146,7 +189,6 @@ export default function HyperfokusGame() {
     } else {
       setSave((s) => ({ ...s, lastSavedAt: now }));
     }
-    lastSavedAtRef.current = now;
     // Initial event scheduling
     scheduleNextEvent();
     // oxlint-disable-next-line react/exhaustive-deps -- mount only: offline income and the first event must not run again
@@ -157,7 +199,6 @@ export default function HyperfokusGame() {
   useEffect(() => {
     const stamp = () => {
       const now = Date.now();
-      lastSavedAtRef.current = now;
       setSave((s) => ({ ...s, lastSavedAt: now }));
     };
     const onVisibility = () => {
@@ -165,7 +206,6 @@ export default function HyperfokusGame() {
         // Auto-Tapper-Einkommen der versteckten Zeitspanne nachbuchen
         const now = Date.now();
         const gain = Math.floor(computeOfflineIncome(saveRef.current, now));
-        lastSavedAtRef.current = now;
         setSave((s) => ({ ...s, coins: s.coins + Math.max(0, gain), lastSavedAt: now }));
       } else {
         stamp();
@@ -281,7 +321,7 @@ export default function HyperfokusGame() {
   // Force-refresh display every 250ms while event is active (timer bar).
   useEffect(() => {
     if (!activeEvent) return;
-    const id = window.setInterval(() => forceTick(), 250);
+    const id = window.setInterval(() => setClock(Date.now()), 250);
     return () => window.clearInterval(id);
   }, [activeEvent]);
 
@@ -306,37 +346,6 @@ export default function HyperfokusGame() {
     },
     [reducedMotion],
   );
-
-  const pushToast = useCallback((text: string, sub: string) => {
-    const id = toastIdRef.current++;
-    setToasts((prev) => [...prev, { id, text, sub }]);
-    window.setTimeout(() => {
-      if (!mountedRef.current) return;
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 2600);
-  }, []);
-
-  const scheduleNextEvent = useCallback(() => {
-    if (nextEventTimerRef.current !== null) {
-      window.clearTimeout(nextEventTimerRef.current);
-    }
-    const delay = nextEventDelayMs(saveRef.current.upgrades.eventRate);
-    nextEventTimerRef.current = window.setTimeout(() => {
-      nextEventTimerRef.current = null;
-      if (!mountedRef.current || eventRef.current) return;
-      const kind = pickRandomEvent();
-      const def = EVENTS[kind];
-      const ev: ActiveEvent = {
-        kind,
-        startedAt: Date.now(),
-        endsAt: Date.now() + def.durationMs,
-        bossHp: def.bossTaps ?? 0,
-      };
-      setActiveEvent(ev);
-      pushToast(def.name, eventBlurb(kind));
-      audioRef.current?.playTone(660, 220, { type: "triangle" });
-    }, delay);
-  }, [pushToast]);
 
   // Clear the pending "next event" timer on unmount.
   useEffect(() => {
@@ -617,7 +626,7 @@ export default function HyperfokusGame() {
   // ----- Derived display values -----
   const cmult = comboMultiplier(combo);
   const eventDef = activeEvent ? EVENTS[activeEvent.kind] : null;
-  const eventLeftMs = activeEvent ? Math.max(0, activeEvent.endsAt - Date.now()) : 0;
+  const eventLeftMs = activeEvent ? Math.max(0, activeEvent.endsAt - clock) : 0;
   const eventLeftFrac =
     eventDef && activeEvent ? Math.max(0, Math.min(1, eventLeftMs / eventDef.durationMs)) : 0;
   const prestigeAvailable = save.coins >= PRESTIGE_THRESHOLD;
