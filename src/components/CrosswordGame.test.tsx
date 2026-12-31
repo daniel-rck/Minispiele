@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import CrosswordGame from "./CrosswordGame";
 
@@ -22,5 +22,14 @@ describe("CrosswordGame", () => {
     });
     const { expectNoA11yViolations } = await import("../test/a11y");
     await expectNoA11yViolations(container);
+  });
+
+  it("does not call an empty grid solved", async () => {
+    render(<CrosswordGame />);
+    fireEvent.click(screen.getByRole("button", { name: /Prüfen/ }));
+    expect(await screen.findByText("Es fehlen noch Buchstaben.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Prüfen/ }));
+    await act(() => new Promise((r) => setTimeout(r, 100)));
+    expect(screen.queryByText("Gelöst! Perfekt.")).not.toBeInTheDocument();
   });
 });
