@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useVibration } from "../hooks/useVibration";
 import { STORAGE_KEYS } from "../lib/constants";
 import { VierBilderBestSchema } from "../lib/persistedSchemas";
@@ -46,6 +46,7 @@ export default function VierBilderGame() {
     0,
   );
 
+  const scoredRef = useRef(false);
   const sfx = useGameSfx();
   const { vibrate } = useVibration();
 
@@ -59,6 +60,7 @@ export default function VierBilderGame() {
     setUsed(new Set());
     setLetters(makeLetters(p.word));
     setHintsUsed(0);
+    scoredRef.current = false;
     setAnnouncement("Welches Wort passt zu den 4 Bildern?");
   }, []);
 
@@ -107,35 +109,23 @@ export default function VierBilderGame() {
   }, [puzzle.word.length]);
 
   const useHint = useCallback(() => {
+    const pos = Array.from(puzzle.word).findIndex((ch, i) => answer[i]?.letter !== ch);
+    if (pos === -1) return;
+    const needed = puzzle.word[pos] ?? "";
+    // A letter that already sits on a wrong position is as good as a free one.
+    const misplaced = answer.findIndex(
+      (slot, i) => slot?.letter === needed && slot.letter !== puzzle.word[i],
+    );
+    const free = letters.findIndex((l, i) => l === needed && !used.has(i));
+    const srcIdx = free >= 0 ? free : answer[misplaced]?.srcIdx;
+    if (srcIdx === undefined) return;
+    const next = [...answer];
+    if (free < 0) next[misplaced] = null;
+    next[pos] = { letter: needed, srcIdx };
     setHintsUsed((h) => h + 1);
-    setAnswer((a) => {
-      const next = [...a];
-      for (let i = 0; i < puzzle.word.length; i++) {
-        const slot = next[i];
-        const needed = puzzle.word[i];
-        if (!slot || slot.letter !== needed) {
-          if (slot) {
-            setUsed((s) => {
-              const ns = new Set(s);
-              ns.delete(slot.srcIdx);
-              return ns;
-            });
-          }
-          const srcIdx = letters.findIndex((l, j) => l === needed && !used.has(j));
-          if (srcIdx >= 0) {
-            next[i] = { letter: needed ?? "", srcIdx };
-            setUsed((s) => {
-              const ns = new Set(s);
-              ns.add(srcIdx);
-              return ns;
-            });
-          }
-          break;
-        }
-      }
-      return next;
-    });
-  }, [puzzle.word, letters, used]);
+    setAnswer(next);
+    setUsed(new Set(next.flatMap((slot) => (slot ? [slot.srcIdx] : []))));
+  }, [puzzle.word, answer, letters, used]);
 
   const guess = answer.map((a) => a?.letter ?? "").join("");
   const isComplete = guess.length === puzzle.word.length && !answer.includes(null);
@@ -143,34 +133,39 @@ export default function VierBilderGame() {
 
   useEffect(() => {
     if (isCorrect) {
-      const pts = Math.max(10, 50 - hintsUsed * 15);
+      // Scoring changes `score` and `best`, which this effect depends on.
+      if (scoredRef.current) return;
+      scoredRef.current = true;
+      const next = score + Math.max(10, 50 - hintsUsed * 15);
       sfx.win();
       vibrate([60, 40, 120]);
-      setAnnouncement(`Richtig! +${pts} Punkte.`);
-      setScore((s) => {
-        const next = s + pts;
-        if (next > best) setBest(next);
-        return next;
-      });
-      const id = window.setTimeout(() => {
-        if (idx + 1 >= VIER_BILDER_PUZZLES.length) {
-          setAnnouncement(`Alle gelöst! Gesamt: ${score + pts} Punkte.`);
-        } else {
-          setIdx((i) => i + 1);
-        }
-      }, 1200);
-      return () => window.clearTimeout(id);
+      setAnnouncement(`Richtig! +${next - score} Punkte.`);
+      setScore(next);
+      if (next > best) setBest(next);
     } else if (isComplete) {
       sfx.error();
       vibrate(40);
       setAnnouncement("Nicht ganz richtig.");
     }
-  }, [isCorrect, isComplete, hintsUsed, idx, score, best, setBest, sfx, vibrate]);
+  }, [isCorrect, isComplete, hintsUsed, score, best, setBest, sfx, vibrate]);
+
+  useEffect(() => {
+    if (!isCorrect) return;
+    const id = window.setTimeout(() => {
+      if (idx + 1 >= VIER_BILDER_PUZZLES.length) {
+        setAnnouncement(`Alle gelöst! Gesamt: ${score} Punkte.`);
+      } else {
+        setIdx((i) => i + 1);
+      }
+    }, 1200);
+    return () => window.clearTimeout(id);
+  }, [isCorrect, idx, score]);
 
   const restart = useCallback(() => {
     setIdx(0);
     setScore(0);
-  }, []);
+    loadPuzzle(0);
+  }, [loadPuzzle]);
 
   return (
     <div className="flex h-full min-h-0 flex-col items-center gap-3 pb-2">
