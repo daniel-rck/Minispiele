@@ -4,9 +4,11 @@ import { ANIMATION } from "../lib/constants";
 interface Props {
   message: string;
   politeness?: "polite" | "assertive";
+  /** Also show the message, for games that report their result nowhere else. */
+  visible?: boolean;
 }
 
-export default function AriaLive({ message, politeness = "polite" }: Props) {
+export default function AriaLive({ message, politeness = "polite", visible = false }: Props) {
   const [debounced, setDebounced] = useState("");
 
   useEffect(() => {
@@ -19,7 +21,14 @@ export default function AriaLive({ message, politeness = "polite" }: Props) {
   }, [message]);
 
   return (
-    <div role="status" aria-live={politeness} aria-atomic="true" className="sr-only">
+    <div
+      role="status"
+      aria-live={politeness}
+      aria-atomic="true"
+      className={
+        visible ? "min-h-5 shrink-0 text-center text-sm font-semibold text-fg-muted" : "sr-only"
+      }
+    >
       {debounced}
     </div>
   );

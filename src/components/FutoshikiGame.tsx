@@ -155,7 +155,7 @@ export default function FutoshikiGame() {
 
   return (
     <div className="flex flex-col items-center gap-3 pb-4">
-      <AriaLive message={announcement} />
+      <AriaLive visible message={announcement} />
 
       <div className="flex flex-wrap items-center justify-center gap-2">
         <label className="flex items-center gap-2 text-sm text-surface-700 dark:text-surface-200">

@@ -213,7 +213,7 @@ export default function TicTacToeGame() {
 
   return (
     <div className="flex h-full min-h-0 flex-col items-center gap-4 pb-2">
-      <AriaLive message={announcement} />
+      <AriaLive visible message={announcement} />
 
       <div className="grid w-full max-w-md grid-cols-2 gap-2 sm:grid-cols-4">
         <label className="col-span-2 flex items-center gap-2 text-sm text-surface-700 dark:text-surface-200 sm:col-span-1">

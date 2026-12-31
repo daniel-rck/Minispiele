@@ -82,7 +82,7 @@ export default function KakuroGame() {
 
   return (
     <div className="flex flex-col items-center gap-3 pb-4">
-      <AriaLive message={announcement} />
+      <AriaLive visible message={announcement} />
 
       <div className="flex flex-wrap items-center justify-center gap-2">
         {DIFFICULTY_LABELS.map((label, i) => (
