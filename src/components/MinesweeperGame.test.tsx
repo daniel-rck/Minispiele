@@ -1,11 +1,16 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DIFFICULTY } from "../lib/minesweeper";
 import MinesweeperGame from "./MinesweeperGame";
 
 beforeEach(() => {
   window.localStorage.clear();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe("MinesweeperGame", () => {
@@ -52,5 +57,18 @@ describe("MinesweeperGame", () => {
     });
     const { expectNoA11yViolations } = await import("../test/a11y");
     await expectNoA11yViolations(container);
+  });
+
+  it("sets one flag when a long press also opens the context menu", () => {
+    vi.useFakeTimers();
+    render(<MinesweeperGame />);
+    const cell = screen.getByRole("button", { name: /Zelle 1, verdeckt/ });
+    // Android opens the menu before the long press of the game is due.
+    fireEvent.pointerDown(cell);
+    fireEvent.contextMenu(cell);
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(screen.getByRole("button", { name: /Zelle 1,/ })).toHaveAccessibleName(/geflaggt/);
   });
 });

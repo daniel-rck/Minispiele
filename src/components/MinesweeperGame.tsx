@@ -237,6 +237,9 @@ export default function MinesweeperGame() {
 
   const onContextMenu = (e: React.MouseEvent, idx: number) => {
     e.preventDefault();
+    // Touch screens send this event for the long press that already set the flag.
+    cancelLongPress();
+    if (longPressFiredRef.current) return;
     handleCellAction(idx, true);
   };
 
