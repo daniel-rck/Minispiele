@@ -1,9 +1,14 @@
-import { act, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import WuerfelpokerGame from "./WuerfelpokerGame";
 
 beforeEach(() => {
   window.localStorage.clear();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe("WuerfelpokerGame", () => {
@@ -21,5 +26,21 @@ describe("WuerfelpokerGame", () => {
     });
     const { expectNoA11yViolations } = await import("../test/a11y");
     await expectNoA11yViolations(container);
+  });
+
+  it("compares pairs by the pair, not by the highest kicker", () => {
+    vi.useFakeTimers();
+    // Player keeps 5 5 4 3 2, the computer ends with 1 1 6 4 3 (first roll, then
+    // two re-rolls of its three single dice).
+    const player = [5, 5, 4, 3, 2];
+    const computer = [1, 1, 6, 4, 3, 6, 4, 3, 6, 4, 3];
+    const rolls = [...player, ...player, ...player, ...computer];
+    vi.spyOn(Math, "random").mockImplementation(() => ((rolls.shift() ?? 1) - 0.5) / 6);
+    render(<WuerfelpokerGame />);
+    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole("button", { name: /Würfeln/ }));
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(screen.getByText(/^Du:/)).toHaveTextContent("Du: 1");
   });
 });

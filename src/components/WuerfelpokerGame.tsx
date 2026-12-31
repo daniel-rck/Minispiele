@@ -25,15 +25,19 @@ function evaluateHand(dice: readonly number[]): Hand {
   const joined = sorted.join("");
   const isStraightLow = joined === "12345";
   const isStraightHigh = joined === "23456";
-  const top = sorted[4] ?? 0;
-  if (vals[0] === 5) return { rank: 7, name: "Fünfling", val: top };
-  if (vals[0] === 4) return { rank: 6, name: "Viererpasch", val: sorted[2] ?? 0 };
-  if (vals[0] === 3 && vals[1] === 2) return { rank: 5, name: "Full House", val: sorted[2] ?? 0 };
-  if (isStraight || isStraightLow || isStraightHigh) return { rank: 4, name: "Straße", val: top };
-  if (vals[0] === 3) return { rank: 3, name: "Drilling", val: sorted[2] ?? 0 };
-  if (vals[0] === 2 && vals[1] === 2) return { rank: 2, name: "Zwei Paare", val: top };
-  if (vals[0] === 2) return { rank: 1, name: "Paar", val: top };
-  return { rank: 0, name: "Nichts", val: top };
+  // Within a rank the set decides, then the remaining dice: compare the values
+  // ordered by count and pip as one number.
+  const val = Number(
+    [...sorted].sort((a, b) => (counts[b] ?? 0) - (counts[a] ?? 0) || b - a).join(""),
+  );
+  if (vals[0] === 5) return { rank: 7, name: "Fünfling", val };
+  if (vals[0] === 4) return { rank: 6, name: "Viererpasch", val };
+  if (vals[0] === 3 && vals[1] === 2) return { rank: 5, name: "Full House", val };
+  if (isStraight || isStraightLow || isStraightHigh) return { rank: 4, name: "Straße", val };
+  if (vals[0] === 3) return { rank: 3, name: "Drilling", val };
+  if (vals[0] === 2 && vals[1] === 2) return { rank: 2, name: "Zwei Paare", val };
+  if (vals[0] === 2) return { rank: 1, name: "Paar", val };
+  return { rank: 0, name: "Nichts", val };
 }
 
 function shouldHold(dice: readonly number[], i: number): boolean {
