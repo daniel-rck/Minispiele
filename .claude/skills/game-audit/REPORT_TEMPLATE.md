@@ -20,8 +20,7 @@
 
 ### 1. Globaler einheitlicher Style — <Status-Emoji>
 
-- 🔴 `src/components/SnakeGame.tsx:142` — Hardcoded `#22d3ee` statt `var(--color-primary)`. **Fix**: durch `text-[var(--color-primary)]` ersetzen.
-- 🟡 `src/pages/Snake.tsx:18` — `<GameLayout>` ohne `category`-Prop. **Fix**: `category="action"` ergänzen (aus `gamesCatalog.ts`).
+- 🟡 `src/components/SnakeGame.tsx:142` — `text-zinc-500` im Punkte-Label. **Fix**: `text-fg-muted`.
 
 ### 2. Wiederverwendung — <Status-Emoji>
 
@@ -69,7 +68,6 @@
 - ✅ **oxfmt** auf 3 Dateien (`SnakeGame.tsx`, `Snake.tsx`, `snake.test.ts`)
 - ✅ **aria-label** an IconButton (`SnakeGame.tsx:87`, Label: „Pause")
 - ✅ **`<button>` → `<Button>`** (`SnakeGame.tsx:201`)
-- ✅ **Test-Skeleton** angelegt (`src/lib/snake.test.ts` — falls noch nicht vorhanden)
 
 ---
 

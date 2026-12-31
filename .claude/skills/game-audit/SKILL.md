@@ -60,14 +60,13 @@ Systematische Qualitätsprüfung eines Minispiels (oder aller Spiele) gegen die 
 
 - **Niemals automatisch commiten oder pushen**. Quick-Wins werden im Working-Tree geschrieben, User entscheidet danach.
 - **Idempotenz**: Quick-Wins müssen sicher sein — zweite Ausführung darf nicht doppelt patchen. Vor jedem Quick-Win prüfen, ob die Bedingung noch zutrifft.
-- **Konservativ bei Style-Mappings**: Hardcoded Farben nur ersetzen, wenn das Token-Mapping eindeutig ist (siehe `QUICK_WINS.md` für Mapping-Tabelle). Bei Unsicherheit → nur als Befund im Report, kein Fix.
+- **Farben nie automatisch ersetzen**: In den Spielen sind sie Spielzustand (`CLAUDE.md`); im Chrome nur als Befund melden.
 - **Sprache**: alle User-facing-Strings die der Skill einfügt (description-Aufwertungen, aria-labels) auf **Deutsch** in du-Form, konsistent zum Projekt-Stil.
 - **Keine neuen Patterns einführen**. Nutze nur Komponenten und Konventionen aus `src/components/ui/` und `src/lib/`.
-- **Kein voller `bun run build`**, **kein Vitest-Run**. Beides ist zu langsam für die Audit-Iteration.
+- Kein `bun run build` und kein voller Vitest-Lauf je Spiel: Das Audit ist statisch. Nach Quick-Wins die Tests der geänderten Komponenten laufen lassen (`bunx vitest run <Datei>`).
 
 ## Wenn etwas schiefgeht
 
-- `bun`-Binary fehlt → fallback auf `npx`/`bunx` oder Hinweis ausgeben + abbrechen.
 - `bun run lint` schlägt syntaktisch fehl (z.B. Problem in `.oxlintrc.json`) → Audit fortsetzen ohne Lint-Output, Hinweis im Report.
 - TypeScript-Check timeout (>60s) → mit Timeout abbrechen, Hinweis im Report („typecheck übersprungen — manuell prüfen").
 - Spiel hat keine `src/lib/<slug>.ts` → Kategorie „Architektur" flaggt das als 🟡, ist aber kein Skill-Abbruch.
@@ -76,7 +75,7 @@ Systematische Qualitätsprüfung eines Minispiels (oder aller Spiele) gegen die 
 
 - `src/lib/gamesCatalog.ts` — Source of Truth für Spiele-Liste
 - `src/lib/constants.ts` — `STORAGE_KEYS`
-- `src/index.css` — Design-Tokens
+- `src/lib/ui/tokens.css`, `src/index.css` — Design-Tokens
 - `src/components/ui/` — wiederverwendbare UI-Komponenten
 - `src/components/GameLayout.tsx` — Wrapper mit `description`-Prop
 - `src/components/AriaLive.tsx` — Announcement-Pattern
