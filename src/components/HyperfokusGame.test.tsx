@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_SAVE, PRESTIGE_THRESHOLD } from "../lib/hyperfokus";
 import HyperfokusGame from "./HyperfokusGame";
 
 beforeEach(() => {
@@ -38,6 +39,11 @@ beforeEach(() => {
   vi.stubGlobal("AudioContext", StubAudioContext);
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
 describe("HyperfokusGame", () => {
   it("mounts and renders core tap button", () => {
     render(<HyperfokusGame />);
@@ -71,5 +77,32 @@ describe("HyperfokusGame", () => {
       fireEvent.click(btn);
     });
     expect(screen.getByText(/Tipp-Kraft/i)).toBeTruthy();
+  });
+
+  it("keeps events coming after a prestige during an event", () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    window.localStorage.setItem(
+      "minispiele.hyperfokus.save.v1",
+      JSON.stringify({ ...DEFAULT_SAVE, coins: PRESTIGE_THRESHOLD * 4 }),
+    );
+    render(<HyperfokusGame />);
+    const eventName = /GOLDRAUSCH|FRENZY|BOSS-KERN|ZEITLUPE/;
+    const waitForEvent = () => {
+      for (let s = 0; s < 120 && screen.queryAllByText(eventName).length === 0; s++) {
+        act(() => {
+          vi.advanceTimersByTime(1000);
+        });
+      }
+      return screen.queryAllByText(eventName).length;
+    };
+    expect(waitForEvent()).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "Upgrades öffnen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Prestige durchführen" }));
+    act(() => {
+      vi.advanceTimersByTime(3000); // the toast of the first event
+    });
+    expect(screen.queryAllByText(eventName)).toHaveLength(0);
+    expect(waitForEvent()).toBeGreaterThan(0);
   });
 });
