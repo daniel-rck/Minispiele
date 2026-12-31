@@ -252,7 +252,7 @@ export default function PentominoGame() {
 
   return (
     <div className="flex flex-col items-center gap-3 pb-4">
-      <AriaLive message={announcement} />
+      <AriaLive visible message={announcement} />
 
       <div className="flex flex-wrap items-center justify-center gap-2">
         <Button
@@ -291,7 +291,9 @@ export default function PentominoGame() {
                 key={`${r}-${c}`}
                 type="button"
                 onClick={() => handleBoardCell(r, c)}
-                disabled={filled || solved}
+                // A filled cell stays a target: pieces hang at the corner of
+                // their bounding box, which can be empty (X, F).
+                disabled={solved || (filled && selectedIdx === null)}
                 aria-label={`Brettfeld ${r + 1},${c + 1}`}
                 className={`h-7 w-7 ${color}`}
               />
