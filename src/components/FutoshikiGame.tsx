@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useVibration } from "../hooks/useVibration";
 import { STORAGE_KEYS } from "../lib/constants";
+import { type FutoshikiBoard, isSolved } from "../lib/futoshiki";
 import { type FutoshikiSize, FutoshikiSizeSchema } from "../lib/persistedSchemas";
 import { useGameSfx } from "../lib/useGameSfx";
 import { useLocalStorage } from "../lib/useLocalStorage";
@@ -9,13 +10,8 @@ import Button from "./ui/Button";
 
 const SIZES: readonly FutoshikiSize[] = [4, 5, 6];
 
-interface Puzzle {
-  n: number;
-  solution: number[][];
-  grid: number[][];
+interface Puzzle extends FutoshikiBoard {
   given: boolean[][];
-  ineqH: string[][]; // size n × (n-1) — between columns
-  ineqV: string[][]; // size (n-1) × n — between rows
 }
 
 function shuffleArr<T>(arr: T[]): void {
@@ -102,16 +98,7 @@ function generate(n: number): Puzzle {
       giv[c] = true;
     }
   }
-  return { n, solution, grid, given, ineqH, ineqV };
-}
-
-function isSolved(puzzle: Puzzle): boolean {
-  for (let r = 0; r < puzzle.n; r++) {
-    for (let c = 0; c < puzzle.n; c++) {
-      if (puzzle.grid[r]?.[c] !== puzzle.solution[r]?.[c]) return false;
-    }
-  }
-  return true;
+  return { n, grid, given, ineqH, ineqV };
 }
 
 export default function FutoshikiGame() {

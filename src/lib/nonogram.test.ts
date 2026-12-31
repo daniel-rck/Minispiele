@@ -46,4 +46,10 @@ describe("nonogram", () => {
     wrong[firstFilled] = 2;
     expect(isSolved(puzzle, wrong)).toBe(false);
   });
+
+  it("isSolved accepts any picture that matches the hints", () => {
+    const puzzle = { size: 2, solution: [1, 0, 0, 1], rowHints: [[1], [1]], colHints: [[1], [1]] };
+    expect(isSolved(puzzle, [0, 1, 1, 2])).toBe(true);
+    expect(isSolved(puzzle, [1, 1, 0, 0])).toBe(false);
+  });
 });
