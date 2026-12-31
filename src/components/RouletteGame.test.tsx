@@ -1,9 +1,14 @@
-import { act, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import RouletteGame from "./RouletteGame";
 
 beforeEach(() => {
   window.localStorage.clear();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe("RouletteGame", () => {
@@ -22,5 +27,16 @@ describe("RouletteGame", () => {
     });
     const { expectNoA11yViolations } = await import("../test/a11y");
     await expectNoA11yViolations(container);
+  });
+
+  it("keeps the stake when the page is left mid-spin", () => {
+    vi.useFakeTimers();
+    const { unmount } = render(<RouletteGame />);
+    fireEvent.click(screen.getByRole("button", { name: /^Rot/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Drehen/ }));
+    unmount();
+    vi.advanceTimersByTime(3000);
+    render(<RouletteGame />);
+    expect(screen.getByText(/Guthaben:/)).toHaveTextContent("1000");
   });
 });
