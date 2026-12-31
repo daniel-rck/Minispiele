@@ -187,10 +187,16 @@ export default function BubblesGame() {
       setAnnounce(`Spiel zu Ende. ${state.score} Punkte`);
       vibrate([80, 60, 80]);
       sfx.lose();
-      const id = window.setTimeout(() => setDoneOpen(true), 400);
-      return () => window.clearTimeout(id);
     }
   }, [state.done, state.score, best, setBest, vibrate, sfx]);
+
+  // On its own: a new best score re-runs the effect above, whose cleanup would
+  // cancel the timer.
+  useEffect(() => {
+    if (!state.done) return;
+    const id = window.setTimeout(() => setDoneOpen(true), 400);
+    return () => window.clearTimeout(id);
+  }, [state.done]);
 
   const resolveLanding = useCallback(
     (color: number, idx: number) => {

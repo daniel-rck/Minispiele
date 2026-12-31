@@ -61,10 +61,16 @@ export default function MastermindGame() {
         vibrate([80, 60, 80]);
         sfx.lose();
       }
-      const id = window.setTimeout(() => setDoneOpen(true), 500);
-      return () => window.clearTimeout(id);
     }
   }, [state.done, state.guesses.length, best, setBest, vibrate, sfx]);
+
+  // On its own: a new best score re-runs the effect above, whose cleanup would
+  // cancel the timer.
+  useEffect(() => {
+    if (!state.done) return;
+    const id = window.setTimeout(() => setDoneOpen(true), 500);
+    return () => window.clearTimeout(id);
+  }, [state.done]);
 
   const restart = useCallback(() => {
     finishedRef.current = false;

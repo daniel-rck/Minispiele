@@ -424,10 +424,16 @@ export default function BreakoutGame() {
       setAnnounce(`Verloren mit ${state.score} Punkten in Level ${state.level}`);
       vibrate([80, 60, 80]);
       sfx.lose();
-      const id = window.setTimeout(() => setDoneOpen(true), 400);
-      return () => window.clearTimeout(id);
     }
   }, [state.status, state.score, state.level, best, setBest, vibrate, sfx]);
+
+  // On its own: a new best score re-runs the effect above, whose cleanup would
+  // cancel the timer.
+  useEffect(() => {
+    if (state.status !== "lost") return;
+    const id = window.setTimeout(() => setDoneOpen(true), 400);
+    return () => window.clearTimeout(id);
+  }, [state.status]);
 
   useEffect(() => {
     if (state.level !== lastLevelRef.current && state.status === "ready") {
