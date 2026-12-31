@@ -13,16 +13,13 @@ describe("generateHitori", () => {
         expect(new Set(col).size).toBe(col.length);
       }
       const cells = black.flatMap((row, r) => row.map((b, c) => ({ b, r, c })));
-      for (const { b, r, c } of cells) {
-        if (b) expect(black[r + 1]?.[c] || black[r]![c + 1]).toBeFalsy();
-        else
-          expect([
-            black[r - 1]?.[c],
-            black[r + 1]?.[c],
-            black[r]![c - 1],
-            black[r]![c + 1],
-          ]).toContain(false);
-      }
+      const at = (r: number, c: number) => black[r]?.[c];
+      expect(cells.filter(({ b, r, c }) => b && (at(r + 1, c) || at(r, c + 1)))).toEqual([]);
+      const enclosed = cells.filter(
+        ({ b, r, c }) =>
+          !b && ![at(r - 1, c), at(r + 1, c), at(r, c - 1), at(r, c + 1)].includes(false),
+      );
+      expect(enclosed).toEqual([]);
       expect(cells.filter(({ b }) => b).length).toBeGreaterThanOrEqual(Math.floor(n * n * 0.2) - 1);
     }
   });

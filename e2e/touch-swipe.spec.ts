@@ -87,7 +87,10 @@ test.describe("Touch-Swipe auf Spielfeldern", () => {
     const cells = page.getByRole("grid", { name: "Wortgitter" }).getByRole("button");
     await expect(cells).toHaveCount(100);
     const letters = await cells.allTextContents();
-    const words = await page.locator("main li").allTextContents();
+    const words = await page
+      .locator("main span")
+      .filter({ hasText: /^[A-ZÄÖÜ]{3,}$/ })
+      .allTextContents();
     const steps = [1, 10, 11, 9];
     const line = words.flatMap((raw) => {
       const word = raw.trim();
