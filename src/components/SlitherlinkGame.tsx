@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useVibration } from "../hooks/useVibration";
 import { STORAGE_KEYS } from "../lib/constants";
 import { type SlitherlinkSize, SlitherlinkSizeSchema } from "../lib/persistedSchemas";
+import { countSides, type EdgeState, isSolved, type SlitherlinkPuzzle } from "../lib/slitherlink";
 import { useGameSfx } from "../lib/useGameSfx";
 import { useLocalStorage } from "../lib/useLocalStorage";
 import AriaLive from "./AriaLive";
@@ -9,16 +10,7 @@ import Button from "./ui/Button";
 
 const SIZES: readonly SlitherlinkSize[] = [4, 5, 6];
 
-type EdgeState = 0 | 1 | 2; // 0 empty, 1 line, 2 X
-
-interface Puzzle {
-  n: number;
-  clues: number[][]; // -1 = no clue
-  hEdges: EdgeState[][]; // (n+1) rows × n cols
-  vEdges: EdgeState[][]; // n rows × (n+1) cols
-}
-
-function generate(n: number): Puzzle {
+function generate(n: number): SlitherlinkPuzzle {
   const solH: number[][] = Array.from({ length: n + 1 }, () => Array<number>(n).fill(0));
   const solV: number[][] = Array.from({ length: n }, () => Array<number>(n + 1).fill(0));
   const r1 = Math.floor(Math.random() * (n - 1));
@@ -49,36 +41,13 @@ function generate(n: number): Puzzle {
   return { n, clues, hEdges, vEdges };
 }
 
-function countSides(puzzle: Puzzle, r: number, c: number): number {
-  let count = 0;
-  if (puzzle.hEdges[r]?.[c] === 1) count++;
-  if (puzzle.hEdges[r + 1]?.[c] === 1) count++;
-  if (puzzle.vEdges[r]?.[c] === 1) count++;
-  if (puzzle.vEdges[r]?.[c + 1] === 1) count++;
-  return count;
-}
-
-function isSolved(puzzle: Puzzle): boolean {
-  const { n, clues } = puzzle;
-  for (let r = 0; r < n; r++) {
-    for (let c = 0; c < n; c++) {
-      const clue = clues[r]?.[c] ?? -1;
-      if (clue >= 0 && countSides(puzzle, r, c) !== clue) return false;
-    }
-  }
-  let lines = 0;
-  for (let r = 0; r <= n; r++) for (let c = 0; c < n; c++) if (puzzle.hEdges[r]?.[c] === 1) lines++;
-  for (let r = 0; r < n; r++) for (let c = 0; c <= n; c++) if (puzzle.vEdges[r]?.[c] === 1) lines++;
-  return lines >= 4;
-}
-
 export default function SlitherlinkGame() {
   const [size, setSize] = useLocalStorage<SlitherlinkSize>(
     STORAGE_KEYS.SLITHERLINK_SIZE,
     SlitherlinkSizeSchema,
     5,
   );
-  const [puzzle, setPuzzle] = useState<Puzzle>(() => generate(size));
+  const [puzzle, setPuzzle] = useState<SlitherlinkPuzzle>(() => generate(size));
   const [announcement, setAnnouncement] = useState(
     "Klicke auf Kanten. Rechtsklick = X (keine Linie).",
   );
@@ -99,7 +68,7 @@ export default function SlitherlinkGame() {
     (kind: "h" | "v", r: number, c: number, toX: boolean) => {
       vibrate(10);
       setPuzzle((p) => {
-        const next: Puzzle = {
+        const next: SlitherlinkPuzzle = {
           ...p,
           hEdges: p.hEdges.map((row) => [...row] as EdgeState[]),
           vEdges: p.vEdges.map((row) => [...row] as EdgeState[]),
@@ -237,7 +206,8 @@ export default function SlitherlinkGame() {
 
       <p className="max-w-md text-center text-xs text-surface-500 dark:text-surface-400">
         Klicke auf Kanten zum Zeichnen. Rechtsklick markiert eine Kante als sicher leer (×). Zahlen
-        geben an, wie viele der vier Kanten dieser Zelle zur Schleife gehören.
+        geben an, wie viele der vier Kanten dieser Zelle zur Schleife gehören. Alle Linien zusammen
+        bilden eine geschlossene Schleife.
       </p>
     </div>
   );
