@@ -126,9 +126,8 @@ export default function FreecellGame() {
         ? (state.freeCells[src.index] ?? null)
         : (state.tableau[src.index]![state.tableau[src.index]!.length - 1] ?? null);
     if (!card) {
-      // try moving selected to empty tableau column
-      if (src.type === "tableau" && selected)
-        trySelectOrMove({ type: "tableau", index: src.index });
+      // an empty free cell or tableau column is a target, not a source
+      if (selected) trySelectOrMove({ type: src.type, index: src.index });
       return;
     }
     if (selected && selected.type === src.type && selected.index === src.index) {
