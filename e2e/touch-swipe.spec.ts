@@ -79,4 +79,35 @@ test.describe("Touch-Swipe auf Spielfeldern", () => {
       await expect.poll(async () => page.evaluate(() => window.scrollY)).toBe(0);
     });
   }
+
+  test("Wortgitter: ein Wisch vom ersten zum letzten Buchstaben findet das Wort", async ({
+    page,
+  }) => {
+    await page.goto("/wordsearch");
+    const cells = page.getByRole("grid", { name: "Wortgitter" }).getByRole("button");
+    await expect(cells).toHaveCount(100);
+    const letters = await cells.allTextContents();
+    const words = await page
+      .locator("main span")
+      .filter({ hasText: /^[A-ZÄÖÜ]{3,}$/ })
+      .allTextContents();
+    const steps = [1, 10, 11, 9];
+    const line = words.flatMap((raw) => {
+      const word = raw.trim();
+      return letters.flatMap((_, start) =>
+        steps
+          .map((step) => Array.from(word, (_ch, i) => start + step * i))
+          .filter((path) => path.map((i) => letters[i]).join("") === word)
+          .filter((path) => Math.abs((path[0]! % 10) - (path.at(-1)! % 10)) <= word.length),
+      );
+    })[0];
+    expect(line).toBeDefined();
+    const center = async (index: number) => {
+      const box = await cells.nth(index).boundingBox();
+      expect(box).not.toBeNull();
+      return { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 };
+    };
+    await swipe(page, await center(line![0]!), await center(line!.at(-1)!));
+    await expect(page.getByText("1 / 8")).toBeVisible();
+  });
 });

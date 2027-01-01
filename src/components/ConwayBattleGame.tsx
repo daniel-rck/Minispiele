@@ -190,7 +190,7 @@ export default function ConwayBattleGame() {
 
   return (
     <div className="flex h-full min-h-0 flex-col items-center gap-2 pb-2">
-      <AriaLive message={announcement} />
+      <AriaLive visible message={announcement} />
 
       <div className="grid w-full max-w-xl grid-cols-4 gap-2 text-sm text-surface-700 dark:text-surface-200">
         <div>

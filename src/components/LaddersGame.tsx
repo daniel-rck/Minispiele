@@ -146,6 +146,7 @@ export default function LaddersGame() {
     LadderBestSchema,
     null,
   );
+  const finishedRef = useRef(false);
   const [winOpen, setWinOpen] = useState(false);
   const [scoreIsNew, setScoreIsNew] = useState(false);
   const [message, setMessage] = useState("Dein Zug — würfle!");
@@ -231,7 +232,8 @@ export default function LaddersGame() {
 
   // Win detection — open the sheet, persist best turns.
   useEffect(() => {
-    if (state.status !== "won" || !winOpen === false) return;
+    if (state.status !== "won" || finishedRef.current) return;
+    finishedRef.current = true;
     const isHumanWin = state.winner === 0;
     if (isHumanWin && state.humanTurns > 0) {
       if (best === null || state.humanTurns < best) {
@@ -246,7 +248,7 @@ export default function LaddersGame() {
     setWinOpen(true);
     setAnnounce(`${PLAYER_NAMES[state.winner ?? 0]} hat gewonnen.`);
     vibrate(state.winner === 0 ? [50, 30, 80] : 30);
-  }, [state.status, state.winner, state.humanTurns, best, setBest, vibrate, winOpen]);
+  }, [state.status, state.winner, state.humanTurns, best, setBest, vibrate]);
 
   const handleRoll = () => {
     if (state.status !== "idle" || state.current !== 0) return;
@@ -262,6 +264,7 @@ export default function LaddersGame() {
 
   const restart = () => {
     cleanup();
+    finishedRef.current = false;
     setState(createInitialState());
     setWinOpen(false);
     setScoreIsNew(false);

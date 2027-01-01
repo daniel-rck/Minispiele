@@ -25,13 +25,13 @@ Pro Kategorie: Was prüfen, mit welchen Patterns, Severity-Mapping.
 | `#[0-9a-fA-F]{3,8}\b` in `.tsx` (außer SVG-Inline)  | 🔴       | Hardcoded Hex-Farbe — Design-Token verwenden     |
 | `rgb\(`, `rgba\(`, `hsl\(` in `.tsx`                | 🔴       | Hardcoded Farb-Funktion                          |
 | `style=\{\{ *(color\|background\|backgroundColor):` | 🟡       | Inline-Style für Farben — Tailwind/Token nutzen  |
-| `text-(cyan\|orange\|red\|green)-[0-9]+`            | 🟡       | Tailwind-Standard-Farbe statt semantischem Token |
-| `<GameLayout` ohne `category` prop                  | 🟡       | Kategorie-Akzent fehlt                           |
-| `category="..."` ≠ Eintrag in `gamesCatalog.ts`     | 🔴       | Inkonsistenz                                     |
+| `(zinc\|slate\|cyan\|orange)-[0-9]+` im Chrome     | 🟡       | Semantisches Token (`bg-surface`, `text-fg-muted`) |
+
+Spielfarben (Steine, Pins, Kacheln, dunkle Spielfelder) sind Spielzustand und kein Befund, siehe `CLAUDE.md`.
 
 ### Quelle der Wahrheit
 
-- `src/index.css` definiert: `--color-primary`, `--color-accent`, `--color-success`, `--color-warning`, `--color-danger`, `--surface-*`, Kategorie-Akzente `--category-<name>`.
+- `src/lib/ui/tokens.css` (Flächen, Text, Status, Akzent) und die app-eigenen Skalen in `src/index.css` (`primary-*`, `brand-*`, `surface-*`, `cat-*`, `highlight-*`).
 
 ---
 
@@ -166,14 +166,14 @@ Sokoban (Kistenschieber), Sudoku, Mastermind (Codeknacker), Tangram, FreeCell, N
 | `@ts-ignore` / `@ts-expect-error` ohne Kommentar                                                    | 🟡       |                                |
 | `localStorage.getItem` / `localStorage.setItem` direkt                                              | 🔴       | `useLocalStorage` + Zod nutzen |
 | Storage-Key als String-Literal (nicht aus `STORAGE_KEYS`)                                           | 🟡       | `src/lib/constants.ts`         |
-| Route in `App.tsx` ist nicht `lazy()`-loaded                                                        | 🟡       | Bundle-Budget                  |
-| Eintrag in `gamesCatalog.ts` unvollständig (fehlt slug/title/description/category/route/previewSvg) | 🔴       |                                |
+| Route in `src/lib/router.tsx` ohne `lazyPage`                                                       | 🟡       | Bundle-Budget                  |
+| Eintrag in `gamesCatalog.ts` unvollständig (fehlt to/title/description/preview/previewAlt/category) | 🔴       |                                |
 | Preview-SVG fehlt: `public/games/<slug>-preview.svg`                                                | 🟡       |                                |
 
 ### Vorgehen
 
 - Lies `src/lib/gamesCatalog.ts`, finde das Spiel, prüfe Vollständigkeit der Felder.
-- Lies `src/App.tsx`, prüfe ob die Route `React.lazy(() => import(...))` verwendet.
+- Lies `src/lib/router.tsx`, prüfe ob die Route `lazyPage(() => import(...))` verwendet.
 
 ---
 
@@ -194,7 +194,7 @@ Sokoban (Kistenschieber), Sudoku, Mastermind (Codeknacker), Tangram, FreeCell, N
 ### Vorgehen
 
 - Datei-Zeilen mit `wc -l` zählen.
-- E2E: `grep -l "<slug>" e2e/*.spec.ts` — wenn 0 Treffer, Befund.
+- E2E: `grep -l "<slug>" e2e/*.ts` — wenn 0 Treffer, Befund.
 
 ---
 
@@ -204,7 +204,7 @@ Sokoban (Kistenschieber), Sudoku, Mastermind (Codeknacker), Tangram, FreeCell, N
 
 | Pattern                                                                                               | Severity | Hinweis                                                                                                           |
 | ----------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------- |
-| `navigator.vibrate(` direkt aufgerufen statt `useVibration()` aus `src/hooks/useVibration.ts`         | 🔴       | Hook kapselt Settings-Check + try/catch + isSupported. **Bekannt betroffen**: `src/components/DiceRoller.tsx:122` |
+| `navigator.vibrate(` direkt aufgerufen statt `useVibration()` aus `src/hooks/useVibration.ts`         | 🔴       | Hook kapselt Settings-Check + try/catch + isSupported. |
 | `useVibration()` verwendet aber Rückgabewert ignoriert (z.B. eigenes `if (settings.vibration)` davor) | 🟡       | Redundanz, Hook übernimmt das                                                                                     |
 | Sound-Trigger nicht über `src/lib/audio.ts` / `toneAudio.ts`                                          | 🟡       | Eigenes Audio-Setup                                                                                               |
 | Sound-Trigger ohne Check auf `audioSettings.sound`                                                    | 🔴       |                                                                                                                   |
@@ -233,14 +233,14 @@ Sokoban (Kistenschieber), Sudoku, Mastermind (Codeknacker), Tangram, FreeCell, N
    vibrate(80); // einfacher Puls
    vibrate([60, 40, 120]); // Win-Pattern
    ```
-4. Settings-Toggle prüfen: `src/lib/useSettings.ts` exponiert `settings.vibration` (boolean). SettingsModal muss dafür einen Switch enthalten — wenn das Spiel-Audit feststellt, dass Vibration genutzt wird, aber der Toggle im UI fehlt → 🔴.
+4. Settings-Toggle prüfen: `src/lib/useSettings.ts` exponiert `settings.vibration` (boolean). Der Switch dazu steht im `SettingsSheet`.
 
 ### Quellen
 
 - **Vibrations-Hook (zentraler Helper)**: `src/hooks/useVibration.ts`
 - Settings-Hook: `src/lib/useSettings.ts`
 - Audio-Helper: `src/lib/audio.ts`, `src/lib/audioSettings.ts`, `src/lib/toneAudio.ts`
-- Settings-UI: `src/components/SettingsModal.tsx` (oder ähnlich)
+- Settings-UI: `src/components/SettingsSheet.tsx`
 
 ---
 
@@ -250,7 +250,6 @@ Sokoban (Kistenschieber), Sudoku, Mastermind (Codeknacker), Tangram, FreeCell, N
 
 | Pattern                                                                | Severity | Hinweis             |
 | ---------------------------------------------------------------------- | -------- | ------------------- |
-| Game-Component nicht von `ErrorBoundary` umgeben (Check `App.tsx`)     | 🟡       |                     |
 | `console.log` / `console.warn` im Code (außer mit `oxlint-disable`)    | 🟡       |                     |
 | Englisch-Strings in User-facing Texts                                  | 🟡       | Projekt ist Deutsch |
 | Du-Form-Bruch (Sie-Form)                                               | 🔵       |                     |

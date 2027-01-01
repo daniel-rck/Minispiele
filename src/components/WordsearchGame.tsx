@@ -157,6 +157,11 @@ export default function WordsearchGame() {
                 type="button"
                 onPointerDown={(e) => {
                   e.preventDefault();
+                  // A touch stays captured by the first cell, which would keep
+                  // the cells under the finger from seeing pointerenter.
+                  if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+                    e.currentTarget.releasePointerCapture(e.pointerId);
+                  }
                   handlePointerDown(idx);
                 }}
                 onPointerEnter={() => handlePointerEnter(idx)}

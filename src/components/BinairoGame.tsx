@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useVibration } from "../hooks/useVibration";
+import { type BinairoCell, isSolved } from "../lib/binairo";
 import { STORAGE_KEYS } from "../lib/constants";
 import { type BinairoSize, BinairoSizeSchema } from "../lib/persistedSchemas";
 import { useGameSfx } from "../lib/useGameSfx";
@@ -7,8 +8,7 @@ import { useLocalStorage } from "../lib/useLocalStorage";
 import AriaLive from "./AriaLive";
 import Button from "./ui/Button";
 
-type Cell = -1 | 0 | 1;
-type Board = Cell[][];
+type Board = BinairoCell[][];
 
 const SIZES: readonly BinairoSize[] = [6, 8, 10];
 
@@ -32,7 +32,7 @@ function fillGrid(solution: Board, n: number, r: number, c: number): boolean {
   if (r >= n) return true;
   const nr = c + 1 >= n ? r + 1 : r;
   const nc = c + 1 >= n ? 0 : c + 1;
-  const vals: Cell[] = Math.random() < 0.5 ? [0, 1] : [1, 0];
+  const vals: BinairoCell[] = Math.random() < 0.5 ? [0, 1] : [1, 0];
   for (const v of vals) {
     const row = solution[r];
     if (!row) return false;
@@ -44,13 +44,12 @@ function fillGrid(solution: Board, n: number, r: number, c: number): boolean {
 }
 
 interface Puzzle {
-  solution: Board;
   grid: Board;
   given: boolean[][];
 }
 
 function generatePuzzle(n: number): Puzzle {
-  const solution: Board = Array.from({ length: n }, () => Array<Cell>(n).fill(-1));
+  const solution: Board = Array.from({ length: n }, () => Array<BinairoCell>(n).fill(-1));
   fillGrid(solution, n, 0, 0);
   const grid: Board = solution.map((row) => [...row]);
   const given = Array.from({ length: n }, () => Array<boolean>(n).fill(true));
@@ -77,17 +76,7 @@ function generatePuzzle(n: number): Puzzle {
       givenRow[c] = false;
     }
   }
-  return { solution, grid, given };
-}
-
-function cellEquals(a: Board, b: Board): boolean {
-  for (let r = 0; r < a.length; r++) {
-    const aRow = a[r];
-    const bRow = b[r];
-    if (!aRow || !bRow) return false;
-    for (let c = 0; c < aRow.length; c++) if (aRow[c] !== bRow[c]) return false;
-  }
-  return true;
+  return { grid, given };
 }
 
 export default function BinairoGame() {
@@ -123,7 +112,7 @@ export default function BinairoGame() {
         const row = next[r];
         if (!row) return prev;
         const current = row[c] ?? -1;
-        row[c] = (current < 0 ? 0 : current === 0 ? 1 : -1) as Cell;
+        row[c] = (current < 0 ? 0 : current === 0 ? 1 : -1) as BinairoCell;
         return { ...prev, grid: next };
       });
     },
@@ -131,7 +120,7 @@ export default function BinairoGame() {
   );
 
   const checkSolution = useCallback(() => {
-    const ok = cellEquals(puzzle.grid, puzzle.solution);
+    const ok = isSolved(puzzle.grid);
     if (ok) {
       setSolved(true);
       setAnnouncement("Gelöst! Perfekt.");
@@ -142,7 +131,7 @@ export default function BinairoGame() {
       sfx.error();
       vibrate(40);
     }
-  }, [puzzle.grid, puzzle.solution, sfx, vibrate]);
+  }, [puzzle.grid, sfx, vibrate]);
 
   // Auto-check when grid filled
   const isFull = useMemo(
@@ -155,7 +144,7 @@ export default function BinairoGame() {
 
   return (
     <div className="flex h-full min-h-0 flex-col items-center gap-4 pb-2">
-      <AriaLive message={announcement} />
+      <AriaLive visible message={announcement} />
 
       <div className="flex flex-wrap items-center justify-center gap-2">
         <label className="flex items-center gap-2 text-sm text-surface-700 dark:text-surface-200">

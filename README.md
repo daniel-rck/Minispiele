@@ -19,7 +19,7 @@
   <a href="./.github/workflows/ci.yml"><img alt="Bundle budget" src="https://img.shields.io/badge/bundle-%E2%89%A4%20270%20KB-blue?style=flat-square"></a>
   <br>
   <a href="https://react.dev"><img alt="React 19" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white&style=flat-square"></a>
-  <a href="https://www.typescriptlang.org"><img alt="TypeScript 6" src="https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white&style=flat-square"></a>
+  <a href="https://www.typescriptlang.org"><img alt="TypeScript 7" src="https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white&style=flat-square"></a>
   <a href="https://vitejs.dev"><img alt="Vite 8" src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white&style=flat-square"></a>
   <a href="https://tailwindcss.com"><img alt="Tailwind 4" src="https://img.shields.io/badge/Tailwind-4-06B6D4?logo=tailwindcss&logoColor=white&style=flat-square"></a>
   <img alt="PWA ready" src="https://img.shields.io/badge/PWA-ready-5A0FC8?logo=pwa&logoColor=white&style=flat-square">
@@ -47,7 +47,7 @@ Dann [http://localhost:5173](http://localhost:5173) öffnen.
 
 ## Tech-Stack
 
-- **React 19** + **TypeScript 6** + **Vite 8**
+- **React 19** + **TypeScript 7** + **Vite 8**
 - **React Compiler** aktiv — automatische Memoization, weniger `useMemo`/`useCallback`-Boilerplate
 - **oxlint + oxfmt** (oxc) für Lint + Format — Konfiguration aus [web-base](https://github.com/daniel-rck/web-base)
 - **Tailwind CSS 4** (Styling), **Zod** (Schema-Validierung)

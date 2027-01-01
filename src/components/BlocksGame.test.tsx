@@ -1,6 +1,6 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import BlocksGame from "./BlocksGame";
 
 beforeEach(() => {
@@ -39,6 +39,11 @@ beforeEach(() => {
   vi.stubGlobal("AudioContext", StubAudioContext);
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
 describe("BlocksGame", () => {
   it("renders the playing field, the start button and five controls", () => {
     render(<BlocksGame />);
@@ -69,5 +74,16 @@ describe("BlocksGame", () => {
     });
     const { expectNoA11yViolations } = await import("../test/a11y");
     await expectNoA11yViolations(container);
+  });
+
+  it("offers a new game after a new best score", () => {
+    vi.useFakeTimers();
+    render(<BlocksGame />);
+    fireEvent.click(screen.getByRole("button", { name: /Starten/i }));
+    for (let i = 0; i < 30; i++) fireEvent.keyDown(window, { key: " " });
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.getByRole("dialog", { name: "Spiel vorbei" })).toBeInTheDocument();
   });
 });

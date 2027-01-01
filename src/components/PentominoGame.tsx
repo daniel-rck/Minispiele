@@ -181,9 +181,7 @@ export default function PentominoGame() {
   );
   const [pieces, setPieces] = useState<Pentomino[]>(() => makePieces());
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
-  const [announcement, setAnnouncement] = useState(
-    "Wähle ein Teil, klicke aufs Brett. Drehe oder spiegle es vorher.",
-  );
+  const [announcement, setAnnouncement] = useState("Wähle ein Teil.");
 
   const sfx = useGameSfx();
   const { vibrate } = useVibration();
@@ -192,7 +190,7 @@ export default function PentominoGame() {
     setGrid(Array.from({ length: ROWS }, () => Array<number>(COLS).fill(-1)));
     setPieces(makePieces());
     setSelectedIdx(null);
-    setAnnouncement("Wähle ein Teil, klicke aufs Brett.");
+    setAnnouncement("Wähle ein Teil.");
   }, []);
 
   const placedCount = pieces.filter((p) => p.placed).length;
@@ -251,8 +249,8 @@ export default function PentominoGame() {
   }, [selectedIdx, vibrate]);
 
   return (
-    <div className="flex flex-col items-center gap-3 pb-4">
-      <AriaLive message={announcement} />
+    <div className="flex flex-col items-center gap-2 pb-1">
+      <AriaLive visible message={announcement} />
 
       <div className="flex flex-wrap items-center justify-center gap-2">
         <Button
@@ -291,7 +289,9 @@ export default function PentominoGame() {
                 key={`${r}-${c}`}
                 type="button"
                 onClick={() => handleBoardCell(r, c)}
-                disabled={filled || solved}
+                // A filled cell stays a target: pieces hang at the corner of
+                // their bounding box, which can be empty (X, F).
+                disabled={solved || (filled && selectedIdx === null)}
                 aria-label={`Brettfeld ${r + 1},${c + 1}`}
                 className={`h-7 w-7 ${color}`}
               />

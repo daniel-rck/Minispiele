@@ -171,8 +171,8 @@ export default function PipePuzzleGame() {
   }, [connected, puzzle.n, moves, over, sfx, vibrate]);
 
   return (
-    <div className="flex flex-col items-center gap-3 pb-4">
-      <AriaLive message={announcement} />
+    <div className="flex h-full min-h-0 flex-col items-center gap-3 pb-2">
+      <AriaLive visible message={announcement} />
 
       <div className="flex flex-wrap items-center justify-center gap-2">
         <label className="flex items-center gap-2 text-sm text-surface-700 dark:text-surface-200">
@@ -201,55 +201,55 @@ export default function PipePuzzleGame() {
         </span>
       </div>
 
-      <div
-        className="grid gap-[1px] rounded-lg bg-slate-900 p-1 dark:bg-slate-950"
-        role="group"
-        aria-label="Pipe-Puzzle-Spielfeld"
-        style={{
-          gridTemplateColumns: `repeat(${puzzle.n}, minmax(0, 1fr))`,
-          maxWidth: "420px",
-          width: "100%",
-        }}
-      >
-        {puzzle.grid.flatMap((row, r) =>
-          row.map((pipe, c) => {
-            const isConnected = connected[r]?.[c];
-            const color = isConnected ? "bg-emerald-500" : "bg-slate-500";
-            return (
-              <button
-                key={`${r}-${c}`}
-                type="button"
-                onClick={() => rotateCell(r, c)}
-                aria-label={`Rohr ${r + 1},${c + 1}${isConnected ? " verbunden" : ""}`}
-                className="relative aspect-square bg-slate-800"
-              >
-                <span
-                  className={`absolute left-1/2 top-1/2 h-1/4 w-1/4 -translate-x-1/2 -translate-y-1/2 ${color}`}
-                />
-                {pipe[0] === 1 && (
+      <div className="fit-area mx-auto w-full max-w-[420px]">
+        <div
+          className="grid fit-box gap-[1px] rounded-lg bg-slate-900 p-1 dark:bg-slate-950"
+          role="group"
+          aria-label="Pipe-Puzzle-Spielfeld"
+          style={{
+            gridTemplateColumns: `repeat(${puzzle.n}, minmax(0, 1fr))`,
+          }}
+        >
+          {puzzle.grid.flatMap((row, r) =>
+            row.map((pipe, c) => {
+              const isConnected = connected[r]?.[c];
+              const color = isConnected ? "bg-emerald-500" : "bg-slate-500";
+              return (
+                <button
+                  key={`${r}-${c}`}
+                  type="button"
+                  onClick={() => rotateCell(r, c)}
+                  aria-label={`Rohr ${r + 1},${c + 1}${isConnected ? " verbunden" : ""}`}
+                  className="relative aspect-square bg-slate-800"
+                >
                   <span
-                    className={`absolute left-1/2 top-0 h-1/2 w-1/4 -translate-x-1/2 ${color}`}
+                    className={`absolute left-1/2 top-1/2 h-1/4 w-1/4 -translate-x-1/2 -translate-y-1/2 ${color}`}
                   />
-                )}
-                {pipe[1] === 1 && (
-                  <span
-                    className={`absolute right-0 top-1/2 h-1/4 w-1/2 -translate-y-1/2 ${color}`}
-                  />
-                )}
-                {pipe[2] === 1 && (
-                  <span
-                    className={`absolute bottom-0 left-1/2 h-1/2 w-1/4 -translate-x-1/2 ${color}`}
-                  />
-                )}
-                {pipe[3] === 1 && (
-                  <span
-                    className={`absolute left-0 top-1/2 h-1/4 w-1/2 -translate-y-1/2 ${color}`}
-                  />
-                )}
-              </button>
-            );
-          }),
-        )}
+                  {pipe[0] === 1 && (
+                    <span
+                      className={`absolute left-1/2 top-0 h-1/2 w-1/4 -translate-x-1/2 ${color}`}
+                    />
+                  )}
+                  {pipe[1] === 1 && (
+                    <span
+                      className={`absolute right-0 top-1/2 h-1/4 w-1/2 -translate-y-1/2 ${color}`}
+                    />
+                  )}
+                  {pipe[2] === 1 && (
+                    <span
+                      className={`absolute bottom-0 left-1/2 h-1/2 w-1/4 -translate-x-1/2 ${color}`}
+                    />
+                  )}
+                  {pipe[3] === 1 && (
+                    <span
+                      className={`absolute left-0 top-1/2 h-1/4 w-1/2 -translate-y-1/2 ${color}`}
+                    />
+                  )}
+                </button>
+              );
+            }),
+          )}
+        </div>
       </div>
 
       <p className="max-w-md text-center text-xs text-surface-500 dark:text-surface-400">

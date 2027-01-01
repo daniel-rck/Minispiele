@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useVibration } from "../hooks/useVibration";
 import { STORAGE_KEYS } from "../lib/constants";
+import { generateNurikabe, nurikabeError, type NurikabePuzzle } from "../lib/nurikabe";
 import { type NurikabeSize, NurikabeSizeSchema } from "../lib/persistedSchemas";
 import { useGameSfx } from "../lib/useGameSfx";
 import { useLocalStorage } from "../lib/useLocalStorage";
@@ -9,46 +10,13 @@ import Button from "./ui/Button";
 
 const SIZES: readonly NurikabeSize[] = [5, 7, 9];
 
-interface Puzzle {
-  n: number;
-  clues: Map<string, number>;
-}
-
-function hasAdjacentClue(used: Set<string>, r: number, c: number): boolean {
-  return [
-    [-1, 0],
-    [1, 0],
-    [0, -1],
-    [0, 1],
-  ].some(([dr = 0, dc = 0]) => used.has(`${r + dr},${c + dc}`));
-}
-
-function generate(n: number): Puzzle {
-  const used = new Set<string>();
-  const clues = new Map<string, number>();
-  const numIslands = Math.floor(n * n * 0.15) + 2;
-  let attempts = 0;
-  while (clues.size < numIslands && attempts < 500) {
-    const r = Math.floor(Math.random() * n);
-    const c = Math.floor(Math.random() * n);
-    const key = `${r},${c}`;
-    if (used.has(key) || hasAdjacentClue(used, r, c)) {
-      attempts++;
-      continue;
-    }
-    used.add(key);
-    clues.set(key, 1 + Math.floor(Math.random() * 3));
-  }
-  return { n, clues };
-}
-
 export default function NurikabeGame() {
   const [size, setSize] = useLocalStorage<NurikabeSize>(
     STORAGE_KEYS.NURIKABE_SIZE,
     NurikabeSizeSchema,
     5,
   );
-  const [puzzle, setPuzzle] = useState<Puzzle>(() => generate(size));
+  const [puzzle, setPuzzle] = useState<NurikabePuzzle>(() => generateNurikabe(size));
   const [state, setState] = useState<number[][]>(() =>
     Array.from({ length: size }, () => Array<number>(size).fill(0)),
   );
@@ -60,7 +28,7 @@ export default function NurikabeGame() {
   const { vibrate } = useVibration();
 
   const restart = useCallback((n: NurikabeSize) => {
-    const next = generate(n);
+    const next = generateNurikabe(n);
     setPuzzle(next);
     setState(Array.from({ length: n }, () => Array<number>(n).fill(0)));
     setAnnouncement(`Neues ${n}×${n}-Rätsel.`);
@@ -86,101 +54,14 @@ export default function NurikabeGame() {
   );
 
   const check = useCallback(() => {
-    const n = puzzle.n;
-    // sea connected
-    let seaStart: [number, number] | null = null;
-    let seaCount = 0;
-    for (let r = 0; r < n; r++) {
-      for (let c = 0; c < n; c++) {
-        if (state[r]?.[c] === 1) {
-          seaCount++;
-          if (!seaStart) seaStart = [r, c];
-        }
-      }
-    }
-    if (seaStart && seaCount > 0) {
-      const visited = new Set<string>();
-      const queue: [number, number][] = [seaStart];
-      visited.add(`${seaStart[0]},${seaStart[1]}`);
-      while (queue.length) {
-        const head = queue.shift();
-        if (!head) break;
-        const [r, c] = head;
-        for (const [dr, dc] of [
-          [-1, 0],
-          [1, 0],
-          [0, -1],
-          [0, 1],
-        ] as const) {
-          const nr = r + dr;
-          const nc = c + dc;
-          if (nr < 0 || nr >= n || nc < 0 || nc >= n) continue;
-          const k = `${nr},${nc}`;
-          if (!visited.has(k) && state[nr]?.[nc] === 1) {
-            visited.add(k);
-            queue.push([nr, nc]);
-          }
-        }
-      }
-      if (visited.size !== seaCount) {
-        setAnnouncement("Meer muss zusammenhängen.");
-        sfx.error();
-        return;
-      }
-    }
-    // no 2x2 sea blocks
-    for (let r = 0; r < n - 1; r++) {
-      for (let c = 0; c < n - 1; c++) {
-        if (
-          state[r]?.[c] === 1 &&
-          state[r + 1]?.[c] === 1 &&
-          state[r]?.[c + 1] === 1 &&
-          state[r + 1]?.[c + 1] === 1
-        ) {
-          setAnnouncement("Keine 2×2-Meer-Blöcke.");
-          sfx.error();
-          return;
-        }
-      }
-    }
-    // check island sizes
-    for (const [key, sz] of puzzle.clues) {
-      const parts = key.split(",").map(Number);
-      const cr = parts[0] ?? 0;
-      const cc = parts[1] ?? 0;
-      if (state[cr]?.[cc] === 1) {
-        setAnnouncement("Zahlenfelder dürfen kein Meer sein.");
-        sfx.error();
-        return;
-      }
-      const island = new Set<string>();
-      island.add(key);
-      const queue: [number, number][] = [[cr, cc]];
-      while (queue.length) {
-        const head = queue.shift();
-        if (!head) break;
-        const [r, c] = head;
-        for (const [dr, dc] of [
-          [-1, 0],
-          [1, 0],
-          [0, -1],
-          [0, 1],
-        ] as const) {
-          const nr = r + dr;
-          const nc = c + dc;
-          if (nr < 0 || nr >= n || nc < 0 || nc >= n) continue;
-          const k = `${nr},${nc}`;
-          if (!island.has(k) && state[nr]?.[nc] === 0 && !puzzle.clues.has(k)) {
-            island.add(k);
-            queue.push([nr, nc]);
-          }
-        }
-      }
-      if (island.size !== sz) {
-        setAnnouncement(`Insel bei ${key}: Größe ${island.size}, erwartet ${sz}.`);
-        sfx.error();
-        return;
-      }
+    const error = nurikabeError(
+      puzzle,
+      state.flatMap((row) => row.map((v) => v === 1)),
+    );
+    if (error) {
+      setAnnouncement(error);
+      sfx.error();
+      return;
     }
     setAnnouncement("Gelöst! Alle Regeln erfüllt.");
     sfx.win();
@@ -189,7 +70,7 @@ export default function NurikabeGame() {
 
   return (
     <div className="flex flex-col items-center gap-3 pb-4">
-      <AriaLive message={announcement} />
+      <AriaLive visible message={announcement} />
 
       <div className="flex flex-wrap items-center justify-center gap-2">
         <label className="flex items-center gap-2 text-sm text-surface-700 dark:text-surface-200">

@@ -81,28 +81,17 @@ export default function CrosswordGame() {
   );
 
   const check = useCallback(() => {
-    let allCorrect = true;
-    let allFilled = true;
-    setGrid((g) => {
-      const next = g.map((row) => row.slice()) as Grid;
-      for (let r = 0; r < puzzle.size; r++) {
-        for (let c = 0; c < puzzle.size; c++) {
-          const cell = next[r]?.[c];
-          if (!cell) continue;
-          if (cell.letter === "") {
-            allFilled = false;
-            allCorrect = false;
-            next[r]![c] = { ...cell, wrong: false };
-            continue;
-          }
-          const wrong = cell.letter !== cell.solution;
-          if (wrong) allCorrect = false;
-          next[r]![c] = { ...cell, wrong };
-        }
-      }
-      return next;
-    });
-    if (allCorrect && allFilled) {
+    const cells = grid.flat().filter((cell) => cell !== null);
+    const allFilled = cells.every((cell) => cell.letter !== "");
+    const allCorrect = cells.every((cell) => cell.letter === cell.solution);
+    setGrid(
+      grid.map((row) =>
+        row.map(
+          (cell) => cell && { ...cell, wrong: cell.letter !== "" && cell.letter !== cell.solution },
+        ),
+      ),
+    );
+    if (allCorrect) {
       setAnnouncement("Gelöst! Perfekt.");
       sfx.win();
       vibrate([60, 40, 120]);
@@ -114,11 +103,11 @@ export default function CrosswordGame() {
       sfx.error();
       vibrate(40);
     }
-  }, [puzzle.size, sfx, vibrate]);
+  }, [grid, sfx, vibrate]);
 
   return (
     <div className="flex flex-col items-center gap-3 pb-4">
-      <AriaLive message={announcement} />
+      <AriaLive visible message={announcement} />
 
       <div className="flex flex-wrap items-center justify-center gap-2">
         <Button variant="primary" size="sm" onClick={check}>

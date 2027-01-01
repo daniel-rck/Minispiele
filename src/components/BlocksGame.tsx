@@ -139,10 +139,16 @@ export default function BlocksGame() {
       setAnnounce(`Spiel vorbei. ${state.score} Punkte`);
       vibrate([80, 60, 80]);
       sfx.lose();
-      const id = window.setTimeout(() => setDoneOpen(true), 400);
-      return () => window.clearTimeout(id);
     }
   }, [state.status, state.score, best, setBest, vibrate, sfx]);
+
+  // On its own: a new best score re-runs the effect above, whose cleanup would
+  // cancel the timer.
+  useEffect(() => {
+    if (state.status !== "over") return;
+    const id = window.setTimeout(() => setDoneOpen(true), 400);
+    return () => window.clearTimeout(id);
+  }, [state.status]);
 
   const start = () => {
     finishedRef.current = false;

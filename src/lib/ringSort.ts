@@ -53,6 +53,36 @@ function shuffle<T>(items: T[], rng: () => number): T[] {
   return out;
 }
 
+function deal(rings: Ring[]): Peg[] {
+  const pegs: Peg[] = Array.from({ length: NUM_PEGS }, () => []);
+  rings.forEach((ring, i) => pegs[i % (NUM_PEGS - 1)]?.push(ring));
+  return pegs;
+}
+
+/** Whether the same-color rule leaves any way to win. Sizes and peg order don't matter for that. */
+export function isSolvable(pegs: Peg[], difficulty: Difficulty): boolean {
+  const keyOf = (p: Peg[]) =>
+    p
+      .map((peg) => peg.map((r) => r.color[0]).join(""))
+      .toSorted()
+      .join("|");
+  const seen = new Set([keyOf(pegs)]);
+  const stack = [pegs];
+  for (let at = stack.pop(); at; at = stack.pop()) {
+    if (isSolved(at)) return true;
+    for (let from = 0; from < NUM_PEGS; from++) {
+      for (let to = 0; to < NUM_PEGS; to++) {
+        if (!canMove(at, from, to, difficulty, false)) continue;
+        const next = applyMove(at, from, to);
+        if (!next || seen.has(keyOf(next))) continue;
+        seen.add(keyOf(next));
+        stack.push(next);
+      }
+    }
+  }
+  return false;
+}
+
 export function createInitialState(
   difficulty: Difficulty,
   allowColorMix: boolean = false,
@@ -67,20 +97,18 @@ export function createInitialState(
       bag.push({ color, size, id: `${color}-${size}` });
     }
   }
-  const shuffled = shuffle(bag, rng);
-
-  const filledPegs = NUM_PEGS - 1;
-  const pegs: Peg[] = Array.from({ length: NUM_PEGS }, () => [] as Peg);
-  shuffled.forEach((ring, i) => {
-    const target = pegs[i % filledPegs];
-    if (target) target.push(ring);
-  });
+  // Without mixed colors many deals cannot be sorted at all, so deal again
+  // until one can. Mixed colors allow any move and always work out.
+  let pegs = deal(shuffle(bag, rng));
+  while (isSolved(pegs) || !(allowColorMix || isSolvable(pegs, difficulty))) {
+    pegs = deal(shuffle(bag, rng));
+  }
 
   return {
     pegs,
     selectedPegIndex: null,
     moves: 0,
-    won: isSolved(pegs),
+    won: false,
     difficulty,
     allowColorMix,
   };

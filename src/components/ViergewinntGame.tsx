@@ -175,7 +175,7 @@ export default function ViergewinntGame() {
     ViergewinntDifficultySchema,
     "medium",
   );
-  const [thinking, setThinking] = useState(false);
+  const thinking = vsAi && !over && turn === 2;
   const [announcement, setAnnouncement] = useState("Rot ist am Zug.");
 
   const sfx = useGameSfx();
@@ -186,13 +186,12 @@ export default function ViergewinntGame() {
     setTurn(1);
     setOver(false);
     setWinCells([]);
-    setThinking(false);
     setAnnouncement("Rot ist am Zug.");
   }, []);
 
   const drop = useCallback(
     (col: number) => {
-      if (over || thinking) return;
+      if (over) return;
       const row = getRow(board, col);
       if (row === -1) return;
       vibrate(15);
@@ -219,12 +218,11 @@ export default function ViergewinntGame() {
       setTurn(nextTurn);
       setAnnouncement(nextTurn === 1 ? "Rot ist am Zug." : "Gelb ist am Zug.");
     },
-    [over, thinking, board, turn, sfx, vibrate],
+    [over, board, turn, sfx, vibrate],
   );
 
   useEffect(() => {
-    if (!vsAi || over || turn !== 2) return;
-    setThinking(true);
+    if (!thinking) return;
     const id = window.setTimeout(() => {
       const depth = DEPTH[difficulty];
       let bestCol = -1;
@@ -242,11 +240,10 @@ export default function ViergewinntGame() {
           bestCol = c;
         }
       }
-      setThinking(false);
       if (bestCol >= 0) drop(bestCol);
     }, 100);
     return () => window.clearTimeout(id);
-  }, [vsAi, over, turn, difficulty, board, drop]);
+  }, [thinking, difficulty, board, drop]);
 
   return (
     <div className="flex h-full min-h-0 flex-col items-center gap-3 pb-2">
@@ -312,7 +309,7 @@ export default function ViergewinntGame() {
                   key={`${r}-${c}`}
                   type="button"
                   onClick={() => drop(c)}
-                  disabled={over || thinking || (vsAi && turn === 2)}
+                  disabled={over || thinking}
                   aria-label={`Spalte ${c + 1}`}
                   className="aspect-square"
                 >

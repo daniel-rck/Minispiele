@@ -48,6 +48,11 @@ bun run test:e2e    # Playwright (Smoke pro Spiel)
 
 ## App-spezifische Leitplanken
 
+- **Rätsel gegen die Regeln prüfen, nicht gegen die erzeugte Lösung.** Die
+  Vorgaben lassen meist mehrere Lösungen zu. Ein Generator geht von einer
+  gültigen Lösung aus oder weist nach, dass es eine gibt; seine Tests prüfen das.
+- **`AriaLive` ist unsichtbar.** Steht eine Meldung (Prüfergebnis, Sieg) sonst
+  nirgends auf der Seite, braucht es `visible`.
 - **Spielfarben sind Spielzustand, keine Tokens.** Tetris-Steine,
   Mastermind-Pins, Wordle-Kacheln, Solitaire-Farben: gesättigte Paletten
   (`bg-red-500`, `bg-emerald-500`, …) bleiben literal. Das gilt auch für
@@ -59,29 +64,23 @@ bun run test:e2e    # Playwright (Smoke pro Spiel)
 - **`react/no-array-index-key` ist in `src/components/*Game.tsx` (plus
   DiceRoller/TimerDisplay/SettingsSheet) abgeschaltet**, sonst app-weit `error`
   (`.oxlintrc.json`): in einem Sudoku- oder Nonogramm-Gitter *ist* der Index die
-  Identität einer Zelle. **Die Abschaltung nicht ausweiten.** Biomes
-  `useSemanticElements` hieß hier `jsx-a11y/prefer-tag-over-role`; das ist in
-  web-bases `oxlint.base.json` flottenweit aus (es will `<output>` statt jedes
-  `role="status"`), die Spiel-Ausnahme ist damit gegenstandslos. `role="grid"`
-  auf einem CSS-Grid bleibt die richtige ARIA-Rolle.
+  Identität einer Zelle. Die Abschaltung nicht ausweiten.
 - **`todo/` ist vendored**: self-contained HTML-Spiele, die noch nicht portiert
   sind (siehe Skill `import-foreign-game`). In `.oxlintrc.json`
   (`ignorePatterns`) und `.prettierignore` ausgenommen — nicht formatieren,
   nicht linten, wortwörtlich lesen.
 - **Theme über `data-theme`**, nicht über eine `.dark`-Klasse: eine Klasse kann
-  „folge dem OS" ohne JavaScript nicht ausdrücken, also flackerte jede
-  erzwungene Wahl bis React gemountet war. Die Wahl liegt weiter *im
+  „folge dem OS" ohne JavaScript nicht ausdrücken, und die Seite flackert bis
+  React gemountet ist. Die Wahl liegt *im
   Settings-Blob* (`minispiele.settings.v1`) statt unter `localStorage["theme"]`
   — das erlaubt das Layout-Template ausdrücklich; der Vertrag ist nur, dass
   `data-theme` am `<html>` landet. `public/theme-init.js` und `applyTheme` in
   `src/lib/useSettings.ts` müssen synchron bleiben, abgesichert durch
   `src/lib/themeInit.test.ts`.
 - **Keine Fonts vom CDN.** Nunito kommt über `@fontsource` aus `node_modules`.
-  Der alte `@import url(fonts.googleapis.com/…)` stand außerdem *nach* den
-  Regelblöcken und wurde von der CSS-Spec verworfen — die Schrift lud gar nicht.
-  Alle `@import`s stehen jetzt am Anfang von `src/index.css`.
-- **Akzent ist `--accent-h: 200`** (Türkis, seit web-base 0.6.0; vorher 195)
-  in `src/lib/ui/theme.css`, das nur noch `tokens.css` importiert und den Hue
+  Alle `@import`s stehen am Anfang von `src/index.css`; hinter einer Regel
+  verwirft CSS sie stillschweigend.
+- **Akzent ist `--accent-h: 200`** (Türkis) in `src/lib/ui/theme.css`, das nur `tokens.css` importiert und den Hue
   setzt. `theme_color` ist dessen `accent-600`, **`#007a88`** — in
   `vite.config.ts`, `index.html`, `public/theme-init.js` und `src/lib/brand.ts`
   (`THEME_COLOR_LIGHT`, von `themeInit.test.ts` gegen `theme-init.js`
@@ -150,13 +149,11 @@ bun run test:e2e    # Playwright (Smoke pro Spiel)
 
 - Rund 200 `typescript/no-non-null-assertion`-Warnungen (Kanon: `warn`) —
   Altbestand, beim Anfassen einer Datei jeweils mitaufräumen.
-- **React-Compiler-Regeln als Altbestand.** oxlint prüft `react/set-state-in-effect`,
-  `react/refs`, `react/immutability` und `react/purity` (Biome kannte sie nicht);
-  in 54 Bestandsdateien gab es beim Umstieg rund 90 Befunde. Diese Dateien stehen
-  einzeln im letzten `overrides`-Block von `.oxlintrc.json` und sehen die vier
-  Regeln als `warn` — überall sonst (also in jedem neuen Spiel) bleiben sie
-  `error`. Wer eine dieser Dateien bereinigt, streicht sie aus der Liste; neue
-  Dateien kommen nie dazu.
+- **React-Compiler-Regeln als Altbestand.** Für die Dateien im letzten
+  `overrides`-Block von `.oxlintrc.json` sind `react/set-state-in-effect`,
+  `react/refs`, `react/immutability` und `react/purity` nur `warn` — überall
+  sonst (also in jedem neuen Spiel) bleiben sie `error`. Wer eine dieser Dateien
+  bereinigt, streicht sie aus der Liste; neue Dateien kommen nie dazu.
 - **Die Token-Migration ist im Chrome fertig, in `src/components/*Game.tsx` nur
   für Text und Rahmen.** Hintergründe sind dort nicht angefasst, weil dieselbe
   Klassenkombination je nach Datei Chrome *oder* Spielfeld bedeutet und sich das

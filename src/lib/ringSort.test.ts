@@ -3,6 +3,7 @@ import {
   canMove,
   createInitialState,
   type GameState,
+  isSolvable,
   isSolved,
   type Move,
   NUM_PEGS,
@@ -49,6 +50,14 @@ describe("createInitialState", () => {
     const a = createInitialState("medium", false, 1234);
     const b = createInitialState("medium", false, 1234);
     expect(a.pegs).toEqual(b.pegs);
+  });
+
+  it.each(["easy", "medium", "hard"] as const)("only deals %s boards that can be won", (level) => {
+    for (let seed = 0; seed < 50; seed++) {
+      const { pegs, won } = createInitialState(level, false, seed);
+      expect(won).toBe(false);
+      expect(isSolvable(pegs, level)).toBe(true);
+    }
   });
 
   it("gives every ring a unique id and sizes 0..N-1 per color", () => {

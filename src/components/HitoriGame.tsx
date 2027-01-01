@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useVibration } from "../hooks/useVibration";
 import { STORAGE_KEYS } from "../lib/constants";
+import { generateHitori } from "../lib/hitori";
 import { type HitoriSize, HitoriSizeSchema } from "../lib/persistedSchemas";
 import { useGameSfx } from "../lib/useGameSfx";
 import { useLocalStorage } from "../lib/useLocalStorage";
@@ -16,69 +17,9 @@ interface Puzzle {
   state: CellState[][];
 }
 
-function shuffleArr<T>(arr: T[]): void {
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    const a = arr[i];
-    const b = arr[j];
-    if (a !== undefined && b !== undefined) {
-      arr[i] = b;
-      arr[j] = a;
-    }
-  }
-}
-
 function generate(n: number): Puzzle {
-  const numbers: number[][] = Array.from({ length: n }, () => Array<number>(n).fill(0));
-  for (let r = 0; r < n; r++) {
-    const row = numbers[r];
-    if (!row) continue;
-    for (let c = 0; c < n; c++) row[c] = ((r + c) % n) + 1;
-  }
-  for (let i = 0; i < n * 3; i++) {
-    const a = Math.floor(Math.random() * n);
-    const b = Math.floor(Math.random() * n);
-    if (Math.random() < 0.5) {
-      const ra = numbers[a];
-      const rb = numbers[b];
-      if (ra && rb) {
-        numbers[a] = rb;
-        numbers[b] = ra;
-      }
-    } else {
-      for (let r = 0; r < n; r++) {
-        const row = numbers[r];
-        if (!row) continue;
-        const va = row[a];
-        const vb = row[b];
-        if (va !== undefined && vb !== undefined) {
-          row[a] = vb;
-          row[b] = va;
-        }
-      }
-    }
-  }
-  const cells: [number, number][] = [];
-  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) cells.push([r, c]);
-  shuffleArr(cells);
-  const toChange = Math.floor(n * n * 0.25);
-  for (let i = 0; i < toChange && i < cells.length; i++) {
-    const pair = cells[i];
-    if (!pair) continue;
-    const [r, c] = pair;
-    const row = numbers[r];
-    if (!row) continue;
-    const existing = new Set<number>();
-    for (let j = 0; j < n; j++) {
-      if (j !== c) existing.add(numbers[r]?.[j] ?? 0);
-      if (j !== r) existing.add(numbers[j]?.[c] ?? 0);
-    }
-    const pick = [...existing].filter((v) => v > 0);
-    const picked = pick[Math.floor(Math.random() * pick.length)];
-    if (picked !== undefined) row[c] = picked;
-  }
   const state: CellState[][] = Array.from({ length: n }, () => Array<CellState>(n).fill(0));
-  return { n, numbers, state };
+  return { n, numbers: generateHitori(n).numbers, state };
 }
 
 function check(puzzle: Puzzle): { ok: boolean; reason: string } {
@@ -159,7 +100,7 @@ export default function HitoriGame() {
   );
   const [puzzle, setPuzzle] = useState<Puzzle>(() => generate(size));
   const [announcement, setAnnouncement] = useState(
-    "Schwärze Zellen: Klick = schwärzen, Lang-Klick = markieren.",
+    "Schwärze Zellen: Klick = schwärzen, Rechtsklick = markieren.",
   );
 
   const sfx = useGameSfx();
@@ -212,7 +153,7 @@ export default function HitoriGame() {
 
   return (
     <div className="flex flex-col items-center gap-3 pb-4">
-      <AriaLive message={announcement} />
+      <AriaLive visible message={announcement} />
 
       <div className="flex flex-wrap items-center justify-center gap-2">
         <label className="flex items-center gap-2 text-sm text-surface-700 dark:text-surface-200">

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useVibration } from "../hooks/useVibration";
+import { type Board, canPlace, findMove, type Tile } from "../lib/qwirkle";
 import { useGameSfx } from "../lib/useGameSfx";
 import AriaLive from "./AriaLive";
 import Button from "./ui/Button";
@@ -14,21 +15,13 @@ const COLOR_CLASSES = [
   "text-orange-500",
 ];
 const BOARD_SIZE = 11; // 11×11 fixed
-const CENTER = Math.floor(BOARD_SIZE / 2);
 const HAND_SIZE = 6;
-
-interface Tile {
-  color: number;
-  shape: number;
-}
 
 interface Placement {
   r: number;
   c: number;
   tile: Tile;
 }
-
-type Board = (Tile | null)[][];
 
 function emptyBoard(): Board {
   return Array.from({ length: BOARD_SIZE }, () => Array<Tile | null>(BOARD_SIZE).fill(null));
@@ -50,25 +43,10 @@ function createBag(): Tile[] {
   return bag;
 }
 
-function adjacentHas(
-  board: Board,
-  placements: readonly Placement[],
-  r: number,
-  c: number,
-): boolean {
-  const dirs = [
-    [-1, 0],
-    [1, 0],
-    [0, -1],
-    [0, 1],
-  ];
-  return dirs.some(([dr = 0, dc = 0]) => {
-    const nr = r + dr;
-    const nc = c + dc;
-    if (nr < 0 || nr >= BOARD_SIZE || nc < 0 || nc >= BOARD_SIZE) return false;
-    if (board[nr]?.[nc]) return true;
-    return placements.some((p) => p.r === nr && p.c === nc);
-  });
+function withPlacements(board: Board, placements: readonly Placement[]): Board {
+  const next = board.map((row) => [...row]);
+  for (const p of placements) next[p.r]![p.c] = p.tile;
+  return next;
 }
 
 interface State {
@@ -127,13 +105,13 @@ export default function QwirkleGame() {
   const placeAt = useCallback(
     (r: number, c: number) => {
       if (state.gameOver || state.turn !== "player" || state.selected === null) return;
-      if (state.board[r]?.[c] || state.placements.some((p) => p.r === r && p.c === c)) return;
-      const isFirstMove = state.board.flat().every((cell) => cell === null);
-      const hasNeighbor = adjacentHas(state.board, state.placements, r, c);
-      if (!isFirstMove && !hasNeighbor) return;
-      if (state.placements.length > 0 && !hasNeighbor) return;
       const tile = state.hand[state.selected];
       if (!tile) return;
+      if (!canPlace(withPlacements(state.board, state.placements), r, c, tile)) {
+        sfx.error();
+        setAnnouncement("Hier passt der Stein nicht.");
+        return;
+      }
       vibrate(15);
       sfx.pop();
       setState((s) => {
@@ -161,8 +139,7 @@ export default function QwirkleGame() {
     sfx.match();
     vibrate([30, 20, 60]);
     setState((s) => {
-      const next = s.board.map((row) => [...row]);
-      for (const p of s.placements) next[p.r]![p.c] = p.tile;
+      const next = withPlacements(s.board, s.placements);
       const drawCount = Math.min(HAND_SIZE - s.hand.length, s.bag.length);
       const newBag = [...s.bag];
       const drawn: Tile[] = [];
@@ -202,58 +179,25 @@ export default function QwirkleGame() {
     const id = window.setTimeout(() => {
       setState((s) => {
         const next: Board = s.board.map((row) => [...row]);
-        // collect candidate positions
-        const candidates: [number, number][] = [];
-        if (next.flat().every((c) => c === null)) {
-          candidates.push([CENTER, CENTER]);
-        } else {
-          for (let r = 0; r < BOARD_SIZE; r++) {
-            for (let c = 0; c < BOARD_SIZE; c++) {
-              if (next[r]?.[c]) {
-                for (const [dr, dc] of [
-                  [-1, 0],
-                  [1, 0],
-                  [0, -1],
-                  [0, 1],
-                ] as const) {
-                  const nr = r + dr;
-                  const nc = c + dc;
-                  if (
-                    nr >= 0 &&
-                    nr < BOARD_SIZE &&
-                    nc >= 0 &&
-                    nc < BOARD_SIZE &&
-                    !next[nr]?.[nc] &&
-                    !candidates.some(([cr, cc]) => cr === nr && cc === nc)
-                  ) {
-                    candidates.push([nr, nc]);
-                  }
-                }
-              }
-            }
-          }
-        }
-        if (candidates.length === 0 || s.aiHand.length === 0) {
-          return { ...s, turn: "player" };
-        }
-        const target = candidates[0]!;
-        const tile = s.aiHand[0]!;
-        next[target[0]]![target[1]] = tile;
-        const aiHand = s.aiHand.slice(1);
-        const newBag = [...s.bag];
-        if (newBag.length > 0) {
-          const drawn = newBag.pop();
+        const aiHand = [...s.aiHand];
+        const bag = [...s.bag];
+        const move = findMove(next, aiHand);
+        if (move) {
+          next[move.r]![move.c] = aiHand.splice(move.index, 1)[0]!;
+          const drawn = bag.pop();
           if (drawn) aiHand.push(drawn);
         }
-        const gameOver = s.hand.length === 0 && aiHand.length === 0 && newBag.length === 0;
         return {
           ...s,
           board: next,
           aiHand,
-          bag: newBag,
-          scoreAi: s.scoreAi + 1,
-          turn: gameOver ? "player" : "player",
-          gameOver,
+          bag,
+          scoreAi: s.scoreAi + (move ? 1 : 0),
+          turn: "player",
+          gameOver:
+            s.hand.length === 0 ||
+            aiHand.length === 0 ||
+            (!findMove(next, s.hand) && !findMove(next, aiHand)),
         };
       });
       setAnnouncement("Du bist dran.");
@@ -278,7 +222,7 @@ export default function QwirkleGame() {
 
   return (
     <div className="flex h-full min-h-0 flex-col items-center gap-3 pb-2">
-      <AriaLive message={announcement} />
+      <AriaLive visible message={announcement} />
 
       <div className="grid w-full max-w-md grid-cols-3 gap-2 text-sm text-surface-700 dark:text-surface-200">
         <div>
@@ -348,7 +292,12 @@ export default function QwirkleGame() {
         >
           Zurück
         </Button>
-        <Button variant="ghost" size="sm" onClick={passTurn} disabled={state.turn !== "player"}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={passTurn}
+          disabled={state.turn !== "player" || state.gameOver}
+        >
           Passen
         </Button>
         <Button variant="ghost" size="sm" onClick={restart}>

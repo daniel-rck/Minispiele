@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useVibration } from "../hooks/useVibration";
 import { STORAGE_KEYS } from "../lib/constants";
 import { RouletteBalanceSchema } from "../lib/persistedSchemas";
@@ -38,6 +38,8 @@ export default function RouletteGame() {
   );
   const [chip, setChip] = useState<ChipValue>(5);
   const [bets, setBets] = useState<Record<string, number>>({});
+  const spinTimerRef = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(spinTimerRef.current), []);
   const [spinning, setSpinning] = useState(false);
   const [result, setResult] = useState<number | null>(null);
   const [announcement, setAnnouncement] = useState("Platziere Einsätze und drehe das Rad.");
@@ -70,10 +72,10 @@ export default function RouletteGame() {
       return;
     }
     setSpinning(true);
-    setBalance(balance - totalBet);
     setResult(null);
     sfx.reelTick();
-    window.setTimeout(() => {
+    // Stake and winnings are booked together: leaving mid-spin voids the bet.
+    spinTimerRef.current = window.setTimeout(() => {
       const idx = Math.floor(Math.random() * WHEEL_ORDER.length);
       const num = WHEEL_ORDER[idx] ?? 0;
       let winnings = 0;
@@ -86,7 +88,7 @@ export default function RouletteGame() {
         else if (key === "low" && num >= 1 && num <= 18) winnings += amount * 2;
         else if (key === "high" && num >= 19 && num <= 36) winnings += amount * 2;
       }
-      setBalance((b) => b + winnings);
+      setBalance((b) => b - totalBet + winnings);
       setResult(num);
       setBets({});
       setSpinning(false);
@@ -101,7 +103,7 @@ export default function RouletteGame() {
         vibrate([120, 60, 80]);
       }
     }, 2000);
-  }, [spinning, totalBet, balance, bets, setBalance, sfx, vibrate]);
+  }, [spinning, totalBet, bets, setBalance, sfx, vibrate]);
 
   const resetBalance = useCallback(() => {
     setBalance(1000);
@@ -116,7 +118,10 @@ export default function RouletteGame() {
 
       <div className="flex items-center justify-between w-full max-w-md text-sm text-surface-700 dark:text-surface-200">
         <div>
-          Guthaben: <span className="font-semibold tabular-nums">{balance}</span>
+          Guthaben:{" "}
+          <span className="font-semibold tabular-nums">
+            {spinning ? balance - totalBet : balance}
+          </span>
         </div>
         <div>
           Einsatz: <span className="font-semibold tabular-nums">{totalBet}</span>

@@ -610,10 +610,12 @@ export default function HyperfokusGame() {
     setSave((s) => applyPrestige(s));
     setCombo(0);
     setActiveEvent(null);
+    // Ending an event early also cancels the timer that would plan the next one.
+    scheduleNextEvent();
     setShowUpgrades(false);
     pushToast(`+${gained} Aurora-Kristall${gained === 1 ? "" : "e"}`, "Prestige aktiviert");
     audioRef.current?.playTone(880, 600, { type: "triangle", peak: 0.16 });
-  }, [setSave, pushToast]);
+  }, [setSave, pushToast, scheduleNextEvent]);
 
   const onSwitchTheme = useCallback(
     (t: HyperfokusTheme) => {
